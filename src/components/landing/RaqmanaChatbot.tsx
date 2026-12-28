@@ -58,7 +58,7 @@ export function RaqmanaChatbot() {
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
-  const createWelcomeMessage = (): ChatMessage => ({
+  const createWelcomeMessage = (timeLabel = "الآن"): ChatMessage => ({
     id: "welcome",
     sender: "bot",
     text:
@@ -70,10 +70,10 @@ export function RaqmanaChatbot() {
       { label: "باقات المتاجر", type: "scroll", target: "store-pricing" },
       { label: "تواصل واتساب", type: "whatsapp", target: "whatsapp" },
     ],
-    time: getTimeLabel(),
+    time: timeLabel,
   });
 
-  const [messages, setMessages] = useState<ChatMessage[]>([
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
     createWelcomeMessage(),
   ]);
 
@@ -354,7 +354,7 @@ export function RaqmanaChatbot() {
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                onClick={() => setMessages([createWelcomeMessage()])}
+                onClick={() => setMessages([createWelcomeMessage(getTimeLabel())])}
                 title="إعادة بدء المحادثة"
                 className="p-1.5 rounded-xl hover:bg-white/15 text-purple-100 transition-colors"
               >
