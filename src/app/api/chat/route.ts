@@ -146,32 +146,36 @@ ${storeSummary}
     let replyText: string | null = null;
 
     if (groqKey) {
-      const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${groqKey}`,
-        },
-        body: JSON.stringify({
-          model: "llama-3.3-70b-versatile",
-          temperature: 0.65,
-          max_tokens: 450,
-          messages: [
-            { role: "system", content: systemPrompt },
-            ...recentMessages.map((m) => ({
-              role: m.role,
-              content: m.content,
-            })),
-          ],
-        }),
-      });
+      const groqModels = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b", "openai/gpt-oss-20b"];
+      for (const groqModel of groqModels) {
+        const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${groqKey}`,
+          },
+          body: JSON.stringify({
+            model: groqModel,
+            temperature: 0.65,
+            max_tokens: 450,
+            messages: [
+              { role: "system", content: systemPrompt },
+              ...recentMessages.map((m) => ({
+                role: m.role,
+                content: m.content,
+              })),
+            ],
+          }),
+        });
 
-      if (groqRes.ok) {
-        const gData = await groqRes.json();
-        replyText = gData?.choices?.[0]?.message?.content?.trim() || null;
-      } else {
-        const errBody = await groqRes.text().catch(() => "");
-        console.error("Groq API error:", groqRes.status, errBody);
+        if (groqRes.ok) {
+          const gData = await groqRes.json();
+          replyText = gData?.choices?.[0]?.message?.content?.trim() || null;
+          if (replyText) break;
+        } else {
+          const errBody = await groqRes.text().catch(() => "");
+          console.error(`Groq API error (${groqModel}):`, groqRes.status, errBody);
+        }
       }
     }
 
