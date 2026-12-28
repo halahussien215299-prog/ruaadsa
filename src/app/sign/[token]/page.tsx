@@ -4,11 +4,13 @@ import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useParams } from "next/navigation";
 import Image from "next/image";
 import { siteConfig } from "@/config/site";
+import { downloadElementAsA4Pdf } from "@/lib/downloadPdf";
 import {
   CheckCircle2,
   PenTool,
   RotateCcw,
   Printer,
+  Download,
   AlertCircle,
   Loader2,
   ShieldCheck,
@@ -76,6 +78,7 @@ function ClientSignInner() {
   const [uploadedSigUrl, setUploadedSigUrl] = useState("");
   const [clientStampUrl, setClientStampUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -289,18 +292,45 @@ function ClientSignInner() {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#F5EEFA] hover:bg-[#EBDCF7] text-[#56138A] text-xs font-bold"
-          >
-            <Printer className="w-4 h-4" />
-            <span>طباعة / حفظ PDF</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={downloadingPdf}
+              onClick={async () => {
+                setDownloadingPdf(true);
+                try {
+                  const prefix =
+                    contract.docType === "invoice" ? "invoice" : "contract";
+                  await downloadElementAsA4Pdf(
+                    "printable-client-document",
+                    `rowad-${prefix}-${contract.docNumber || "A4"}.pdf`
+                  );
+                } finally {
+                  setDownloadingPdf(false);
+                }
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold disabled:opacity-60"
+            >
+              <Download className="w-4 h-4" />
+              <span>{downloadingPdf ? "جارٍ التحميل..." : "تحميل PDF (A4)"}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#F5EEFA] hover:bg-[#EBDCF7] text-[#56138A] text-xs font-bold"
+            >
+              <Printer className="w-4 h-4" />
+              <span>طباعة</span>
+            </button>
+          </div>
         </div>
 
         {/* Printable Contract/Invoice Sheet */}
-        <div className="bg-white rounded-3xl border border-[#ECE8F2] p-6 sm:p-10 shadow-sm print:shadow-none print:border-0 print:p-4">
+        <div
+          id="printable-client-document"
+          className="bg-white rounded-3xl border border-[#ECE8F2] p-6 sm:p-10 shadow-sm print:shadow-none print:border-0 print:p-4"
+        >
           {/* Bismillah */}
           <p className="text-center text-xs font-bold text-[#320853] mb-3">
             بسم الله الرحمن الرحيم

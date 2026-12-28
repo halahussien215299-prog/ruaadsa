@@ -3,10 +3,12 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { siteConfig, getAllPackages, PricingPackage } from "@/config/site";
+import { downloadElementAsA4Pdf } from "@/lib/downloadPdf";
 import {
   FileText,
   Receipt,
   Printer,
+  Download,
   Link2,
   Copy,
   CheckCircle2,
@@ -161,6 +163,7 @@ export function ContractInvoiceManager({
 
   const [savedContracts, setSavedContracts] = useState<SavedContractItem[]>([]);
   const [creatingLink, setCreatingLink] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [generatedLink, setGeneratedLink] = useState("");
   const [copiedLink, setCopiedLink] = useState(false);
   const [linkError, setLinkError] = useState("");
@@ -338,6 +341,22 @@ export function ContractInvoiceManager({
     }
   };
 
+  const handleDownloadPdf = async () => {
+    setDownloadingPdf(true);
+    setLinkError("");
+    try {
+      const prefix = docType === "invoice" ? "invoice" : "contract";
+      await downloadElementAsA4Pdf(
+        "printable-document",
+        `rowad-${prefix}-${docNumber || "A4"}.pdf`
+      );
+    } catch {
+      setLinkError("تعذر توليد ملف PDF مباشرة، يمكنك استخدام زر الطباعة (A4).");
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Controls & Editor */}
@@ -393,11 +412,21 @@ export function ContractInvoiceManager({
 
             <button
               type="button"
+              onClick={handleDownloadPdf}
+              disabled={downloadingPdf}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm disabled:opacity-60"
+            >
+              <Download className="w-4 h-4" />
+              <span>{downloadingPdf ? "جارٍ التجهيز..." : "تحميل PDF (A4)"}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#D5CBE3] hover:bg-[#FAF9FC] text-[#320853] text-xs font-bold"
             >
               <Printer className="w-4 h-4" />
-              <span>طباعة / PDF</span>
+              <span>طباعة</span>
             </button>
           </div>
         </div>
