@@ -72,11 +72,10 @@ export function PricingSection({ onSelectPackage }: PricingSectionProps) {
             return (
               <div
                 key={pkg.id}
-                className={`relative rounded-3xl transition-all duration-200 flex flex-col justify-between ${
-                  isFeatured
-                    ? "bg-white border-2 border-[#56138A] shadow-[0_15px_35px_rgba(86,19,138,0.12)] lg:-translate-y-2 z-20"
-                    : "bg-white border border-[#ECE8F2] shadow-xs hover:border-[#56138A]/40 hover:shadow-md z-10"
-                }`}
+                className={`relative rounded-3xl transition-all duration-200 flex flex-col justify-between ${isFeatured
+                  ? "bg-white border-2 border-[#56138A] shadow-[0_15px_35px_rgba(86,19,138,0.12)] lg:-translate-y-2 z-20"
+                  : "bg-white border border-[#ECE8F2] shadow-xs hover:border-[#56138A]/40 hover:shadow-md z-10"
+                  }`}
               >
                 {/* Recommended Badge */}
                 {isFeatured && (
@@ -149,11 +148,10 @@ export function PricingSection({ onSelectPackage }: PricingSectionProps) {
                       {pkg.features.map((feature, fIdx) => (
                         <li key={fIdx} className="flex items-start gap-2 text-xs text-[#374151]">
                           <div
-                            className={`w-3.5 h-3.5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${
-                              isFeatured
-                                ? "bg-[#56138A] text-white"
-                                : "bg-[#F5EEFA] text-[#56138A]"
-                            }`}
+                            className={`w-3.5 h-3.5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${isFeatured
+                              ? "bg-[#56138A] text-white"
+                              : "bg-[#F5EEFA] text-[#56138A]"
+                              }`}
                           >
                             <Check className="w-2.5 h-2.5 stroke-[2.5]" />
                           </div>
@@ -169,11 +167,10 @@ export function PricingSection({ onSelectPackage }: PricingSectionProps) {
                   <div className="space-y-2">
                     <button
                       onClick={() => handleSelect(pkg.id)}
-                      className={`w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all transform active:scale-[0.98] ${
-                        isFeatured
-                          ? "bg-gradient-to-r from-[#56138A] via-[#6B17A6] to-[#320853] text-white hover:from-[#440D6E] hover:to-[#220438] shadow-[0_6px_16px_rgba(86,19,138,0.25)]"
-                          : "bg-[#56138A] text-white hover:bg-[#320853] shadow-xs"
-                      }`}
+                      className={`w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all transform active:scale-[0.98] ${isFeatured
+                        ? "bg-gradient-to-r from-[#56138A] via-[#6B17A6] to-[#320853] text-white hover:from-[#440D6E] hover:to-[#220438] shadow-[0_6px_16px_rgba(86,19,138,0.25)]"
+                        : "bg-[#56138A] text-white hover:bg-[#320853] shadow-xs"
+                        }`}
                     >
                       <span>احجز {pkg.name}</span>
                       <ArrowLeft className="w-3.5 h-3.5" />
@@ -204,7 +201,7 @@ export function PricingSection({ onSelectPackage }: PricingSectionProps) {
           <div className="flex items-start gap-3">
             <Info className="w-4 h-4 text-[#C99726] flex-shrink-0 mt-0.5" />
             <span>
-              <strong>مدة الدومين والاستضافة:</strong> الباقة الأولى تشمل دومين <code className="font-bold text-[#56138A]">.com</code> واستضافة لمدة <strong>عامين</strong>، الباقة الثانية لمدة <strong>3 سنوات</strong>، والباقة الثالثة لمدة <strong>3 سنوات</strong> لدومين <code className="font-bold text-[#56138A]">.com</code> أو <strong>عامين</strong> لدومين <code className="font-bold text-[#56138A]">.sa</code>.
+              <strong>استضافة Hostinger وملكية العميل:</strong> في <strong>الباقة الثانية والثالثة</strong> يستلم العميل دومين واستضافة <strong>Hostinger</strong> خاصة به وبإيميله. كما تشمل الباقات دومين <code className="font-bold text-[#56138A]">.com</code> واستضافة (عامين للأولى، و3 سنوات للثانية والثالثة أو عامين لدومين <code className="font-bold text-[#56138A]">.sa</code>)، والتجديد السنوي <strong>500 ريال سنوياً</strong> بعد عامين من الاشتراك.
             </span>
           </div>
           <div className="flex items-start gap-3 pt-2 border-t border-[#F3F0F8]">

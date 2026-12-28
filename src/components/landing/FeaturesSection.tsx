@@ -17,9 +17,9 @@ export function FeaturesSection() {
   const features = [
     {
       icon: Globe2,
-      title: "دومين .com واستضافة حتى 3 سنوات",
+      title: "دومين واستضافة Hostinger باسمك وإيميلك",
       description:
-        "نحجز لك نطاق .com الرسمي مع استضافة سحابية سريعة لمدة عامين في الباقة الأولى و3 سنوات في الثانية والثالثة (أو عامين لدومين .sa)، مع شهادة SSL مشمولة.",
+        "في الباقة الثانية والثالثة للمواقع وفي جميع باقات المتاجر (مجاناً لمدة عامين)، تستلم دومين واستضافة Hostinger خاصة بك وبإيميلك، مع تجديد سنوي 500 ريال بعد عامين.",
       badge: "مشمول مجاناً",
       accent: "purple",
     },
@@ -102,20 +102,18 @@ export function FeaturesSection() {
                 <div>
                   <div className="flex items-center justify-between mb-4">
                     <div
-                      className={`w-11 h-11 rounded-xl flex items-center justify-center ${
-                        isGold
-                          ? "bg-[#FAF2DC] text-[#966F13]"
-                          : "bg-[#F5EEFA] text-[#56138A]"
-                      }`}
+                      className={`w-11 h-11 rounded-xl flex items-center justify-center ${isGold
+                        ? "bg-[#FAF2DC] text-[#966F13]"
+                        : "bg-[#F5EEFA] text-[#56138A]"
+                        }`}
                     >
                       <feat.icon className="w-5 h-5" />
                     </div>
                     <span
-                      className={`text-[10px] font-black px-2.5 py-0.5 rounded-full ${
-                        isGold
-                          ? "bg-[#FAF2DC] text-[#966F13] border border-[#E9D6A0]"
-                          : "bg-[#F5EEFA] text-[#56138A] border border-[#E4D1F5]"
-                      }`}
+                      className={`text-[10px] font-black px-2.5 py-0.5 rounded-full ${isGold
+                        ? "bg-[#FAF2DC] text-[#966F13] border border-[#E9D6A0]"
+                        : "bg-[#F5EEFA] text-[#56138A] border border-[#E4D1F5]"
+                        }`}
                     >
                       {feat.badge}
                     </span>

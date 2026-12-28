@@ -77,11 +77,10 @@ export function StorePricingSection({ onSelectPackage }: StorePricingSectionProp
             return (
               <div
                 key={pkg.id}
-                className={`relative rounded-3xl transition-all duration-200 flex flex-col justify-between ${
-                  isFeatured
-                    ? "bg-[#FAF9FC] border-2 border-emerald-600 shadow-[0_15px_35px_rgba(5,150,105,0.12)] lg:-translate-y-2 z-20"
-                    : "bg-white border border-[#ECE8F2] shadow-xs hover:border-emerald-600/40 hover:shadow-md z-10"
-                }`}
+                className={`relative rounded-3xl transition-all duration-200 flex flex-col justify-between ${isFeatured
+                  ? "bg-[#FAF9FC] border-2 border-emerald-600 shadow-[0_15px_35px_rgba(5,150,105,0.12)] lg:-translate-y-2 z-20"
+                  : "bg-white border border-[#ECE8F2] shadow-xs hover:border-emerald-600/40 hover:shadow-md z-10"
+                  }`}
               >
                 {/* Recommended Badge */}
                 {isFeatured && (
@@ -149,11 +148,10 @@ export function StorePricingSection({ onSelectPackage }: StorePricingSectionProp
                       {pkg.features.map((feature, fIdx) => (
                         <li key={fIdx} className="flex items-start gap-2 text-xs text-[#374151]">
                           <div
-                            className={`w-3.5 h-3.5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${
-                              isFeatured
-                                ? "bg-emerald-600 text-white"
-                                : "bg-emerald-50 text-emerald-700"
-                            }`}
+                            className={`w-3.5 h-3.5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${isFeatured
+                              ? "bg-emerald-600 text-white"
+                              : "bg-emerald-50 text-emerald-700"
+                              }`}
                           >
                             <Check className="w-2.5 h-2.5 stroke-[2.5]" />
                           </div>
@@ -169,11 +167,10 @@ export function StorePricingSection({ onSelectPackage }: StorePricingSectionProp
                   <div className="space-y-2">
                     <button
                       onClick={() => handleSelect(pkg.id)}
-                      className={`w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all transform active:scale-[0.98] ${
-                        isFeatured
-                          ? "bg-gradient-to-r from-emerald-600 via-emerald-700 to-emerald-800 text-white hover:from-emerald-700 hover:to-emerald-900 shadow-[0_6px_16px_rgba(5,150,105,0.25)]"
-                          : "bg-[#15101E] text-white hover:bg-black shadow-xs"
-                      }`}
+                      className={`w-full py-3 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all transform active:scale-[0.98] ${isFeatured
+                        ? "bg-gradient-to-r from-emerald-600 via-emerald-700 to-emerald-800 text-white hover:from-emerald-700 hover:to-emerald-900 shadow-[0_6px_16px_rgba(5,150,105,0.25)]"
+                        : "bg-[#15101E] text-white hover:bg-black shadow-xs"
+                        }`}
                     >
                       <span>احجز {pkg.name}</span>
                       <ArrowLeft className="w-3.5 h-3.5" />
@@ -204,7 +201,7 @@ export function StorePricingSection({ onSelectPackage }: StorePricingSectionProp
           <div className="flex items-start gap-2.5">
             <Info className="w-4 h-4 text-[#C99726] flex-shrink-0 mt-0.5" />
             <span>
-              <strong>مدة الدومين والاستضافة للمتاجر:</strong> الباقة الأولى تشمل دومين <strong>.com</strong> واستضافة لمدة <strong>عامين</strong>، الباقة الثانية لمدة <strong>3 سنوات</strong>، والباقة الثالثة لمدة <strong>3 سنوات</strong> لدومين <strong>.com</strong> أو <strong>عامين</strong> لدومين <strong>.sa</strong>.
+              <strong>استضافة Hostinger في جميع باقات المتاجر:</strong> كل باقات المتاجر الإلكترونية تشمل دومين واستضافة <strong>Hostinger مجاناً لمدة عامين</strong> خاصة بالعميل وبإيميله، والتجديد السنوي للدومين والاستضافة <strong>500 ريال سنوياً</strong> بعد عامين من الاشتراك.
             </span>
           </div>
           <div className="flex items-start gap-2.5 pt-2 border-t border-[#E9D6A0]/60">
