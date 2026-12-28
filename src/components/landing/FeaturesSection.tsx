@@ -8,7 +8,6 @@ import {
   Sliders,
   Target,
   Clock,
-  Sparkles,
   ShieldCheck,
   Bot,
 } from "lucide-react";
@@ -79,7 +78,6 @@ export function FeaturesSection() {
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5EEFA] border border-[#E4D1F5] text-[#56138A] text-xs font-bold mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-[#C99726]" />
             <span>كل ما تحتاجه لإطلاق موقعك بنجاح</span>
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[#15101E] tracking-tight">

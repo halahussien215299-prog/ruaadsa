@@ -5,7 +5,6 @@ import { portfolioItems, PortfolioItem } from "@/config/portfolio";
 import { usePackages } from "@/components/landing/PackagesContext";
 import {
   ExternalLink,
-  Sparkles,
   Globe,
   ShoppingCart,
   Building2,
@@ -76,7 +75,6 @@ export function PortfolioSection() {
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
           <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FAF2DC] border border-[#E9D6A0] text-[#966F13] text-xs font-bold mb-3 shadow-xs">
-            <Sparkles className="w-3.5 h-3.5 text-[#C99726]" />
             <span>أعمال حقيقية منفذة لعملائنا في السعودية</span>
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[#15101E] tracking-tight">

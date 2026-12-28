@@ -5,7 +5,6 @@ import { siteConfig } from "@/config/site";
 import { usePackages } from "@/components/landing/PackagesContext";
 import { trackContact } from "@/lib/metaPixel";
 import {
-  Sparkles,
   ArrowLeft,
   MessageCircle,
   Phone,
@@ -125,7 +124,7 @@ export function HeroSection() {
             <span>مؤسسة سعودية معتمدة</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-[#C99726]" />
+            <ShieldCheck className="w-4 h-4 text-[#C99726]" />
             <span>بدون رسوم خفية أو مفاجآت</span>
           </div>
         </div>

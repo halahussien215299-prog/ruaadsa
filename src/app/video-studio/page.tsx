@@ -9,7 +9,6 @@ import {
   Pause,
   Download,
   Video,
-  Sparkles,
   Volume2,
   RefreshCw,
   CheckCircle2,
@@ -551,7 +550,6 @@ export default function VideoStudioPage() {
           {/* Status Box */}
           <div className="p-4 rounded-2xl bg-[#1C122B] border border-[#3E295E]">
             <p className="text-xs text-[#F5D47A] font-bold mb-1 flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5" />
               <span>حالة الأستوديو:</span>
             </p>
             <p className="text-sm font-semibold text-gray-200">{statusText}</p>

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { siteConfig } from "@/config/site";
-import { ChevronDown, HelpCircle, Sparkles } from "lucide-react";
+import { ChevronDown, HelpCircle } from "lucide-react";
 
 export function FaqSection() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -17,7 +17,6 @@ export function FaqSection() {
         {/* Header */}
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF2DC] border border-[#E9D6A0] text-[#966F13] text-xs font-bold mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-[#C99726]" />
             <span>إجابات على أكثر الاستفسارات شيوعاً</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-[#15101E]">

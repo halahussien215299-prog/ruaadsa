@@ -16,7 +16,6 @@ import {
   Trash2,
   LogOut,
   RefreshCw,
-  Sparkles,
   ExternalLink,
   ShieldCheck,
   TrendingUp,

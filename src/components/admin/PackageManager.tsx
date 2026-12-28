@@ -6,7 +6,6 @@ import {
   Plus,
   Pencil,
   Trash2,
-  Sparkles,
   CheckCircle2,
   AlertCircle,
   Eye,
@@ -371,7 +370,6 @@ export function PackageManager({ onNotify }: PackageManagerProps) {
       <div className="bg-white rounded-2xl border border-[#ECE8F2] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
         <div>
           <h2 className="text-base sm:text-lg font-black text-[#15101E] flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-[#56138A]" />
             <span>إدارة الباقات والأسعار</span>
           </h2>
           <p className="text-xs text-[#6B7280] mt-0.5">

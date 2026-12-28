@@ -6,7 +6,6 @@ import { usePackages } from "@/components/landing/PackagesContext";
 import { trackContact } from "@/lib/metaPixel";
 import {
   Check,
-  Sparkles,
   ArrowLeft,
   MessageCircle,
   Clock,
@@ -85,7 +84,6 @@ export function StorePricingSection({ onSelectPackage }: StorePricingSectionProp
                 {/* Recommended Badge */}
                 {isFeatured && (
                   <div className="absolute -top-3.5 right-1/2 translate-x-1/2 px-4 py-1 rounded-full bg-gradient-to-r from-emerald-600 to-emerald-700 text-white text-[11px] font-black shadow-sm flex items-center gap-1 whitespace-nowrap">
-                    <Sparkles className="w-3 h-3 text-[#F5D47A]" />
                     <span>{pkg.badge || "الأكثر طلباً للتجارة السعودية"}</span>
                   </div>
                 )}
@@ -205,7 +203,7 @@ export function StorePricingSection({ onSelectPackage }: StorePricingSectionProp
             </span>
           </div>
           <div className="flex items-start gap-2.5 pt-2 border-t border-[#E9D6A0]/60">
-            <Sparkles className="w-4 h-4 text-[#C99726] flex-shrink-0 mt-0.5" />
+            <Info className="w-4 h-4 text-[#C99726] flex-shrink-0 mt-0.5" />
             <span>
               <strong>الدومين السعودي (.SA):</strong> في حال اختيار دومين سعودي <strong>.sa</strong> تزيد التكلفة <strong>200 ريال</strong> وتزيد مدة التنفيذ <strong>3 أيام عمل</strong>.
             </span>

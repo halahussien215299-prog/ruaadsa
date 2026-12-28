@@ -7,7 +7,6 @@ import { usePackages } from "@/components/landing/PackagesContext";
 import { trackLead, trackContact } from "@/lib/metaPixel";
 import {
   Send,
-  Sparkles,
   MessageCircle,
   Phone,
   CheckCircle2,
@@ -161,7 +160,6 @@ export function LeadFormSection() {
         {/* Header */}
         <div className="text-center max-w-xl mx-auto mb-10">
           <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#F5EEFA] border border-[#E4D1F5] text-[#56138A] text-xs font-bold mb-3 shadow-xs">
-            <Sparkles className="w-3.5 h-3.5 text-[#C99726]" />
             <span>تنفيذ سريع واستلام خلال أيام عمل</span>
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[#15101E] tracking-tight">

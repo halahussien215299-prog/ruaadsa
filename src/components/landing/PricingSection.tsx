@@ -6,7 +6,6 @@ import { usePackages } from "@/components/landing/PackagesContext";
 import { trackContact } from "@/lib/metaPixel";
 import {
   Check,
-  Sparkles,
   ArrowLeft,
   MessageCircle,
   Clock,
@@ -45,7 +44,6 @@ export function PricingSection({ onSelectPackage }: PricingSectionProps) {
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF2DC] border border-[#E9D6A0] text-[#966F13] text-xs font-bold mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-[#C99726]" />
             <span>أسعار واضحة بدون مصاريف مخفية</span>
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[#15101E] tracking-tight">
@@ -80,7 +78,6 @@ export function PricingSection({ onSelectPackage }: PricingSectionProps) {
                 {/* Recommended Badge */}
                 {isFeatured && (
                   <div className="absolute -top-3.5 right-1/2 translate-x-1/2 px-4 py-1 rounded-full bg-gradient-to-r from-[#56138A] to-[#320853] text-white text-[11px] font-black shadow-sm flex items-center gap-1 whitespace-nowrap">
-                    <Sparkles className="w-3 h-3 text-[#F5D47A]" />
                     <span>{pkg.badge || "الخيار المرشح للمؤسسات"}</span>
                   </div>
                 )}
@@ -205,7 +202,7 @@ export function PricingSection({ onSelectPackage }: PricingSectionProps) {
             </span>
           </div>
           <div className="flex items-start gap-3 pt-2 border-t border-[#F3F0F8]">
-            <Sparkles className="w-4 h-4 text-[#56138A] flex-shrink-0 mt-0.5" />
+            <Info className="w-4 h-4 text-[#56138A] flex-shrink-0 mt-0.5" />
             <span>
               <strong>ملاحظة الدومين السعودي (.SA):</strong> في حال الرغبة بحجز دومين سعودي <code className="font-bold text-[#56138A]">.sa</code>، تزيد التكلفة <strong>200 ريال</strong> وتزيد مدة التنفيذ <strong>3 أيام عمل</strong>.
             </span>

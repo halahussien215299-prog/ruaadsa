@@ -7,7 +7,6 @@ import { usePackages } from "@/components/landing/PackagesContext";
 import {
   Laptop,
   Smartphone,
-  Sparkles,
   Zap,
   CheckCircle2,
   ExternalLink,
@@ -26,7 +25,6 @@ export function VisualMockupSection() {
         {/* Section Heading */}
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12">
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF2DC] border border-[#E9D6A0] text-[#966F13] text-xs font-bold mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-[#C99726]" />
             <span>عرض حي للمواقع المنفذة بواسطة المؤسسة</span>
           </div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-[#15101E]">
@@ -128,7 +126,6 @@ export function VisualMockupSection() {
                 {/* Showcase Hero Banner */}
                 <div className="p-5 sm:p-7 flex-1 flex flex-col justify-center items-center text-center bg-gradient-to-b from-[#FAF7FD] via-white to-[#FAF9FC]">
                   <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FAF2DC] text-[#966F13] text-[10px] font-bold mb-2">
-                    <Sparkles className="w-3 h-3 text-[#C99726]" />
                     <span>موقع تعريفي احترافي لنشاطك التجاري</span>
                   </div>
                   <h3 className="text-base sm:text-xl font-black text-[#15101E] max-w-md leading-snug">

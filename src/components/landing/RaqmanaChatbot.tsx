@@ -9,7 +9,6 @@ import {
   Send,
   X,
   RotateCcw,
-  Sparkles,
   MessageCircle,
   ArrowLeft,
   CheckCircle2,
@@ -138,7 +137,7 @@ export function RaqmanaChatbot() {
           `• **المتاجر الإلكترونية:** كل الباقات تشمل دومين واستضافة **Hostinger مجاناً لمدة عامين** خاصة بالعميل وبإيميله.\n` +
           `• **التجديد السنوي:** **500 ريال سنوياً** للدومين والاستضافة بعد عامين من الاشتراك.\n\n` +
           `🇸🇦 **الدومين السعودي (.sa):**\n` +
-          `في حال رغبتك بحجز دومين \`.sa\`، تزيد التكلفة **200 ريال** ويزيد وقت التنفيذ **3 أيام عمل**.`,
+          `في حال رغبتك بحجز دومين .sa، تزيد التكلفة **200 ريال** ويزيد وقت التنفيذ **3 أيام عمل**.`,
         actions: [
           { label: "احجز الآن واختر الدومين", type: "scroll", target: "lead-form" },
         ],
@@ -160,7 +159,7 @@ export function RaqmanaChatbot() {
         text:
           `🛒 **باقات المتاجر الإلكترونية تبدأ من ${minStorePrice.toLocaleString("en-US")} ريال:**\n` +
           `${storeLines}\n\n` +
-          `✨ الباقة الثانية والثالثة تشملان **شات بوت «رقمنة» مجاناً لمدة شهر** (ثم 500 ريال سنوياً اختيارياً).`,
+          `الباقة الثانية والثالثة تشملان **شات بوت «رقمنة» مجاناً لمدة شهر** (ثم 500 ريال سنوياً اختيارياً).`,
         actions: [
           { label: "عرض باقات المتاجر", type: "scroll", target: "store-pricing" },
           {
@@ -242,11 +241,11 @@ export function RaqmanaChatbot() {
     // Fallback smart response
     return {
       text:
-        `شكراً لتواصلك مع **رقمنة** ✨\n` +
+        `شكراً لتواصلك مع **رقمنة**\n` +
         `يمكنني مساعدتك فوراً بخصوص:\n` +
         `• أسعار باقات المواقع (تبدأ من **${minWebsitePrice.toLocaleString("en-US")} ريال**) والمتاجر (تبدأ من **${minStorePrice.toLocaleString("en-US")} ريال**)\n` +
         `• مميزات شات بوت **رقمنة** (شهر مجاناً في الباقة 2 و 3 ثم 500 ريال/سنوياً)\n` +
-        `• تفاصيل الدومين \`.com\` و \`.sa\` ومدة التنفيذ`,
+        `• تفاصيل الدومين .com و .sa ومدة التنفيذ`,
       actions: [
         { label: "عرض الباقات", type: "scroll", target: "pricing" },
         { label: "تواصل واتساب", type: "whatsapp", target: "whatsapp" },
@@ -490,7 +489,7 @@ export function RaqmanaChatbot() {
             <X className="w-3.5 h-3.5" />
           </button>
           <p className="font-bold text-[#56138A] mb-0.5 flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5 text-[#C99726]" />
+            <Bot className="w-3.5 h-3.5 text-[#56138A]" />
             <span>أهلاً بك! أنا رقمنة</span>
           </p>
           <p className="text-[11px] text-[#4B5563] leading-snug">
