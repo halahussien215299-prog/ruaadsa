@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { downloadElementAsA4Pdf } from "@/lib/downloadPdf";
 import {
   TrendingUp,
   TrendingDown,
@@ -15,6 +16,8 @@ import {
   Percent,
   X,
   Search,
+  FileSpreadsheet,
+  Calendar,
 } from "lucide-react";
 
 interface TransactionItem {
@@ -70,6 +73,13 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
     count: 0,
   });
   const [typeFilter, setTypeFilter] = useState<"all" | "income" | "expense">("all");
+  const [periodMode, setPeriodMode] = useState<"all" | "monthly" | "quarterly" | "annual">("monthly");
+  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1);
+  const [selectedQuarter, setSelectedQuarter] = useState<number>(
+    Math.floor(new Date().getMonth() / 3) + 1
+  );
+  const [downloadingStatement, setDownloadingStatement] = useState(false);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -209,6 +219,34 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
     }
   };
 
+  const periodTransactions = useMemo(() => {
+    if (periodMode === "all") return transactions;
+    return transactions.filter((tx) => {
+      const d = new Date(tx.date);
+      const yr = d.getFullYear();
+      if (yr !== selectedYear) return false;
+      if (periodMode === "annual") return true;
+      const mo = d.getMonth() + 1;
+      if (periodMode === "monthly") return mo === selectedMonth;
+      const q = Math.floor((mo - 1) / 3) + 1;
+      return q === selectedQuarter;
+    });
+  }, [transactions, periodMode, selectedYear, selectedMonth, selectedQuarter]);
+
+  const periodStats = useMemo(() => {
+    let inc = 0;
+    let exp = 0;
+    for (const tx of periodTransactions) {
+      if (tx.type === "income") inc += tx.amount;
+      else exp += tx.amount;
+    }
+    const net = inc - exp;
+    const zakat = net > 0 ? Math.round(net * 0.025 * 100) / 100 : 0;
+    const netAfterZakat = net - zakat;
+    const margin = inc > 0 ? Math.round((net / inc) * 100) : 0;
+    return { inc, exp, net, zakat, netAfterZakat, margin };
+  }, [periodTransactions]);
+
   const profitMargin = useMemo(() => {
     if (summary.totalIncome <= 0) return 0;
     return Math.round((summary.netProfit / summary.totalIncome) * 100);
@@ -217,7 +255,7 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
   const categoryBreakdown = useMemo(() => {
     const incMap = new Map<string, number>();
     const expMap = new Map<string, number>();
-    for (const tx of transactions) {
+    for (const tx of periodTransactions) {
       const map = tx.type === "income" ? incMap : expMap;
       map.set(tx.category, (map.get(tx.category) || 0) + tx.amount);
     }
@@ -225,19 +263,39 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
       income: Array.from(incMap.entries()).sort((a, b) => b[1] - a[1]),
       expense: Array.from(expMap.entries()).sort((a, b) => b[1] - a[1]),
     };
-  }, [transactions]);
+  }, [periodTransactions]);
 
   const visibleTransactions = useMemo(() => {
-    if (!search.trim()) return transactions;
+    if (!search.trim()) return periodTransactions;
     const q = search.trim().toLowerCase();
-    return transactions.filter(
+    return periodTransactions.filter(
       (t) =>
         t.title.toLowerCase().includes(q) ||
         t.category.toLowerCase().includes(q) ||
         (t.clientName || "").toLowerCase().includes(q) ||
         (t.reference || "").toLowerCase().includes(q)
     );
-  }, [transactions, search]);
+  }, [periodTransactions, search]);
+
+  const periodLabel = useMemo(() => {
+    if (periodMode === "all") return "الإجمالي الكلي (جميع الفترات)";
+    if (periodMode === "annual") return `الجرد السنوي لعام ${selectedYear}`;
+    if (periodMode === "quarterly")
+      return `الجرد ربع السنوي — الربع ${selectedQuarter} (${selectedYear})`;
+    return `الجرد الشهري — شهر ${selectedMonth} / ${selectedYear}`;
+  }, [periodMode, selectedYear, selectedMonth, selectedQuarter]);
+
+  const handleDownloadStatement = async () => {
+    setDownloadingStatement(true);
+    try {
+      await downloadElementAsA4Pdf(
+        "financial-statement-card",
+        `rowad-financial-statement-${periodMode}-${selectedYear}.pdf`
+      );
+    } finally {
+      setDownloadingStatement(false);
+    }
+  };
 
   const wonLeadsNotRecorded = leads.filter(
     (l) =>
@@ -367,6 +425,150 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
               ({summary.count} عملية)
             </span>
           </p>
+        </div>
+      </div>
+
+      {/* Inventory Period Selector + Financial Statements */}
+      <div className="bg-white rounded-2xl border border-[#ECE8F2] p-5 space-y-5 shadow-xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#ECE8F2]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-black text-[#320853] ml-2">
+              <Calendar className="w-4 h-4 text-[#56138A]" />
+              <span>فترة الجرد:</span>
+            </span>
+            {[
+              { id: "monthly", label: "جرد شهري" },
+              { id: "quarterly", label: "جرد ربع سنوي" },
+              { id: "annual", label: "جرد سنوي" },
+              { id: "all", label: "الكل" },
+            ].map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setPeriodMode(p.id as any)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
+                  periodMode === p.id
+                    ? "bg-[#56138A] text-white border-[#56138A]"
+                    : "bg-[#FAF9FC] text-[#4B5563] border-[#ECE8F2]"
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+
+            {periodMode !== "all" && (
+              <select
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(Number(e.target.value))}
+                className="px-2.5 py-1.5 rounded-xl border border-[#D5CBE3] text-xs font-bold bg-white"
+              >
+                {[2025, 2026, 2027, 2028].map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {periodMode === "monthly" && (
+              <select
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(Number(e.target.value))}
+                className="px-2.5 py-1.5 rounded-xl border border-[#D5CBE3] text-xs font-bold bg-white"
+              >
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                  <option key={m} value={m}>
+                    شهر {m}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {periodMode === "quarterly" && (
+              <select
+                value={selectedQuarter}
+                onChange={(e) => setSelectedQuarter(Number(e.target.value))}
+                className="px-2.5 py-1.5 rounded-xl border border-[#D5CBE3] text-xs font-bold bg-white"
+              >
+                <option value={1}>الربع الأول (Q1)</option>
+                <option value={2}>الربع الثاني (Q2)</option>
+                <option value={3}>الربع الثالث (Q3)</option>
+                <option value={4}>الربع الرابع (Q4)</option>
+              </select>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDownloadStatement}
+            disabled={downloadingStatement}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-[#320853] hover:bg-[#56138A] text-white text-xs font-bold shadow-xs disabled:opacity-60"
+          >
+            <FileSpreadsheet className="w-4 h-4 text-[#F5D47A]" />
+            <span>
+              {downloadingStatement
+                ? "جارٍ التصدير..."
+                : "تحميل القوائم المالية PDF (A4)"}
+            </span>
+          </button>
+        </div>
+
+        {/* Printable Financial Statement Card */}
+        <div
+          id="financial-statement-card"
+          className="bg-white rounded-2xl border border-[#ECE8F2] p-5 space-y-4"
+          dir="rtl"
+        >
+          <div
+            data-pdf-block
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#ECE8F2]"
+          >
+            <div>
+              <h3 className="text-sm sm:text-base font-black text-[#320853]">
+                القائمة المالية — مؤسسة رواد الرقمية للدعاية والإعلان
+              </h3>
+              <p className="text-xs text-[#6B7280] font-bold">{periodLabel}</p>
+            </div>
+            <span className="text-[11px] font-bold px-3 py-1 rounded-full bg-[#FAF2DC] text-[#966F13] border border-[#E9D6A0]">
+              عدد العمليات في الفترة: {periodTransactions.length}
+            </span>
+          </div>
+
+          <div
+            data-pdf-block
+            className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs"
+          >
+            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <p className="text-emerald-700 font-bold mb-1">إجمالي الدخل (الوارد)</p>
+              <p className="text-lg font-black text-emerald-800">
+                {periodStats.inc.toLocaleString("en-US")} ر.س
+              </p>
+            </div>
+            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200">
+              <p className="text-red-700 font-bold mb-1">إجمالي الصادر (المصروفات)</p>
+              <p className="text-lg font-black text-red-700">
+                {periodStats.exp.toLocaleString("en-US")} ر.س
+              </p>
+            </div>
+            <div className="p-3.5 rounded-xl bg-[#F5EEFA] border border-[#E4D1F5]">
+              <p className="text-[#56138A] font-bold mb-1">صافي الأرباح (قبل الزكاة)</p>
+              <p className="text-lg font-black text-[#320853]">
+                {periodStats.net.toLocaleString("en-US")} ر.س
+              </p>
+            </div>
+            <div className="p-3.5 rounded-xl bg-[#FCF8EE] border border-[#E9D6A0]">
+              <p className="text-[#966F13] font-bold mb-1">مخصص الزكاة (2.5%)</p>
+              <p className="text-lg font-black text-[#684605]">
+                {periodStats.zakat.toLocaleString("en-US")} ر.س
+              </p>
+            </div>
+            <div className="p-3.5 rounded-xl bg-[#320853] text-white col-span-2 lg:col-span-1">
+              <p className="text-[#F5D47A] font-bold mb-1">صافي الدخل بعد الزكاة</p>
+              <p className="text-lg font-black text-white">
+                {periodStats.netAfterZakat.toLocaleString("en-US")} ر.س
+              </p>
+            </div>
+          </div>
         </div>
       </div>
 
