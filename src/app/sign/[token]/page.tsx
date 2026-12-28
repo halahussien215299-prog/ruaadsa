@@ -378,7 +378,7 @@ function ClientSignInner() {
             <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-1">
               <p className="font-black text-[#56138A] mb-1">الطرف الأول (المصمم):</p>
               <p><strong>الجهة:</strong> مؤسسة رواد الرقمية للدعاية والإعلان</p>
-              <p><strong>الممثل النظامي:</strong> أ. فهد عيد الحربي</p>
+              <p><strong>الممثل النظامي:</strong> السيد الدكتور / فهد عيد الحربي</p>
               <p><strong>الرقم الموحد:</strong> 7043026843</p>
             </div>
 
@@ -468,6 +468,30 @@ function ClientSignInner() {
             </div>
           )}
 
+          {/* Bank Transfer & QR Code Box */}
+          <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+            <div className="space-y-1">
+              <p className="font-black text-[#320853]">بيانات التحويل البنكي المعتمدة:</p>
+              <p className="font-bold text-[#15101E]">
+                مؤسسة رواد الرقمية للدعاية والإعلان — البنك الأهلي السعودي
+              </p>
+              <p className="font-mono font-black text-[#56138A]" dir="ltr">
+                SA7210000001400033305105
+              </p>
+              <p className="text-[11px] text-[#6B7280]">
+                هذا العقد ساري عند توقيع العميل أونلاين وبعد إتمام الدفع وإرسال الإيصال عبر الواتساب.
+              </p>
+            </div>
+            <div className="flex-shrink-0 text-center">
+              <img
+                src="/images/snb-qr.png"
+                alt="QR الحساب البنكي"
+                className="w-24 h-24 object-contain mx-auto border border-[#ECE8F2] rounded-xl bg-white p-1"
+              />
+              <span className="text-[9px] text-[#6B7280] font-bold">امسح للتحويل البنكي</span>
+            </div>
+          </div>
+
           {/* Signatures & Stamps Section */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 text-xs text-center">
             {/* First Party */}
@@ -475,21 +499,13 @@ function ClientSignInner() {
               <p className="font-black text-[#320853]">
                 الطرف الأول: {siteConfig.legalName}
               </p>
-              {contract.agencyStampDataUrl ? (
-                <img
-                  src={contract.agencyStampDataUrl}
-                  alt="ختم رواد الرقمية"
-                  className="h-24 mx-auto object-contain my-2"
-                />
-              ) : (
-                <div className="my-3 w-24 h-24 rounded-full border-2 border-dashed border-[#56138A]/50 flex flex-col items-center justify-center text-[9px] text-[#56138A] font-black p-2">
-                  <span>مؤسسة رواد الرقمية</span>
-                  <span>س.ت: 7043026843</span>
-                  <span className="text-emerald-700 mt-0.5">معتمد إلكترونياً</span>
-                </div>
-              )}
+              <img
+                src={contract.agencyStampDataUrl || "/images/rowad-stamp-sig.png"}
+                alt="ختم وتوقيع رواد الرقمية"
+                className="h-24 mx-auto object-contain my-2"
+              />
               <p className="text-[11px] text-[#4B5563] font-bold">
-                أ. فهد عيد الحربي
+                السيد الدكتور / فهد عيد الحربي
               </p>
             </div>
 

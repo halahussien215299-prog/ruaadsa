@@ -87,30 +87,40 @@ function buildClausesForPackage(
 
   return [
     {
-      title: "البند الأول: نطاق العمل والمواصفات الفنية",
+      title: "البند الأول: نطاق العمل",
       content: `يلتزم الطرف الأول بتصميم وتطوير ${
         isStore ? "المتجر الإلكتروني" : "الموقع الإلكتروني"
-      } للطرف الثاني وفق المواصفات التالية:\n${scopeLines}`,
+      } للطرف الثاني حسب المواصفات التالية:\n${scopeLines}`,
     },
     {
-      title: "البند الثاني: مدة التنفيذ والتسليم",
-      content: `يلتزم الطرف الأول بتسليم المشروع جاهزاً خلال مدة (${deliveryDays}) من تاريخ اعتماد العقد واستلام الدفعة المقدمة وبيانات الهوية والمحتوى من الطرف الثاني. (في حال اختيار الدومين السعودي .sa تزيد المدة 3 أيام عمل لإجراءات التوثيق).`,
+      title: "البند الثاني: التكاليف وطرق الدفع",
+      content: `• القيمة الإجمالية للخدمة (${packageName}): (${totalAmount.toLocaleString("en-US")}) ريال سعودي.\n• الدفعة المقدمة عند التعاقد: (${paidAmount.toLocaleString("en-US")}) ريال سعودي.\n• المبلغ المتبقي عند التسليم: (${remainingAmount.toLocaleString("en-US")}) ريال سعودي.\n• يتم السداد عبر تحويل بنكي على الحساب البنكي لمؤسسة رواد الرقمية للدعاية والإعلان (البنك الأهلي السعودي): SA7210000001400033305105.`,
     },
     {
-      title: "البند الثالث: المقابل المالي وطريقة السداد",
-      content: `• إجمالي قيمة العقد: (${totalAmount.toLocaleString("en-US")}) ريال سعودي.\n• الدفعة المقدمة عند التعاقد: (${paidAmount.toLocaleString("en-US")}) ريال سعودي.\n• الدفعة النهائية عند التسليم والإطلاق: (${remainingAmount.toLocaleString("en-US")}) ريال سعودي.`,
-    },
-    {
-      title: "البند الرابع: التعديلات والدعم الفني",
-      content: `• يشمل العقد (${
-        pkg?.revisionRounds || "جولتين إلى 3 جولات من التعديلات"
-      }) خلال فترة التنفيذ.\n• يشمل (${
+      title: "البند الثالث: التزامات المصمم",
+      content: `1. الالتزام بالمواصفات والجودة المحددة.\n2. تسليم المشروع خلال مدة (${deliveryDays}) من تاريخ اعتماد العقد واستلام البيانات والدفعة المقدمة (تزيد 3 أيام عمل في حال الدومين السعودي .sa).\n3. تقديم الدعم الفني المعتمد (${
         pkg?.supportDuration || "دعم فني لمدة 30 يوماً"
-      }) بعد التسليم لضمان استقرار التشغيل.`,
+      }) و(${pkg?.revisionRounds || "جولتين إلى 3 جولات تعديل"}).`,
     },
     {
-      title: "البند الخامس: الملكية والسرية وأحكام عامة",
-      content: `• يلتزم الطرف الأول بالحفاظ على سرية كافة بيانات وملفات الطرف الثاني.\n• يمتلك الطرف الثاني كامل حقوق الموقع والمحتوى وحساباته المسجلة باسمه.\n• يخضع هذا العقد لأنظمة المملكة العربية السعودية.`,
+      title: "البند الرابع: التزامات العميل",
+      content: `1. تزويد المصمم بجميع المحتويات والبيانات اللازمة للتصميم.\n2. الالتزام بمواعيد الدفعات.\n3. الرد على طلبات المصمم المتعلقة بالمشروع خلال فترة لا تتجاوز «3» أيام عمل.`,
+    },
+    {
+      title: "البند الخامس: الملكية وحقوق الاستخدام",
+      content: `بعد التسليم الكامل للمشروع وسداد المبلغ المتفق عليه، تنتقل ملكية الموقع وحساباته للطرف الثاني بالكامل.`,
+    },
+    {
+      title: "البند السادس: السرية",
+      content: `يتعهد الطرفان بالحفاظ على سرية كافة المعلومات والبيانات المتبادلة خلال تنفيذ المشروع.`,
+    },
+    {
+      title: "البند السابع: إنهاء العقد",
+      content: `يحق لأي من الطرفين إنهاء العقد في حال أخل الطرف الآخر بأي من بنوده، بعد إشعاره بذلك وعدم تجاوبه خلال «15» يوم عمل.`,
+    },
+    {
+      title: "البند الثامن: النزاعات",
+      content: `في حال حدوث نزاع، يتم حله ودياً أولاً، وإن تعذر، يتم اللجوء إلى الجهات القضائية المختصة في المملكة العربية السعودية.\n• هذا العقد ساري عند توقيع العميل على العقد أونلاين من خلال الرابط وبعد إتمام الدفع وإرسال الإيصال عبر الواتساب.`,
     },
   ];
 }
@@ -764,7 +774,7 @@ export function ContractInvoiceManager({
           <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-1">
             <p className="font-black text-[#56138A] mb-1">الطرف الأول (المصمم):</p>
             <p><strong>الجهة:</strong> مؤسسة رواد الرقمية للدعاية والإعلان</p>
-            <p><strong>الممثل:</strong> السيد / فهد عيد الحربي</p>
+            <p><strong>الممثل:</strong> السيد الدكتور / فهد عيد الحربي</p>
             <p><strong>الرقم الموحد:</strong> 7043026843</p>
           </div>
 
@@ -848,26 +858,44 @@ export function ContractInvoiceManager({
           </div>
         )}
 
+        {/* Bank Transfer & QR Code Box */}
+        <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+          <div className="space-y-1">
+            <p className="font-black text-[#320853]">بيانات التحويل البنكي المعتمدة:</p>
+            <p className="font-bold text-[#15101E]">
+              مؤسسة رواد الرقمية للدعاية والإعلان — البنك الأهلي السعودي
+            </p>
+            <p className="font-mono font-black text-[#56138A]" dir="ltr">
+              SA7210000001400033305105
+            </p>
+            <p className="text-[11px] text-[#6B7280]">
+              هذا العقد ساري عند توقيع العميل أونلاين وبعد إتمام الدفع وإرسال الإيصال عبر الواتساب.
+            </p>
+          </div>
+          <div className="flex-shrink-0 text-center">
+            <img
+              src="/images/snb-qr.png"
+              alt="QR الحساب البنكي"
+              className="w-24 h-24 object-contain mx-auto border border-[#ECE8F2] rounded-xl bg-white p-1"
+            />
+            <span className="text-[9px] text-[#6B7280] font-bold">امسح للتحويل البنكي</span>
+          </div>
+        </div>
+
         {/* Signatures & Stamp */}
-        <div className="grid grid-cols-2 gap-8 pt-6 text-xs text-center">
-          <div className="p-4 rounded-2xl border border-[#ECE8F2] bg-[#FAF9FC] flex flex-col items-center justify-between min-h-[150px]">
+        <div className="grid grid-cols-2 gap-8 pt-4 text-xs text-center">
+          <div className="p-4 rounded-2xl border border-[#ECE8F2] bg-[#FAF9FC] flex flex-col items-center justify-between min-h-[160px]">
             <p className="font-black text-[#320853]">
               الطرف الأول: مؤسسة رواد الرقمية
             </p>
-            {agencyStampUrl ? (
-              <img
-                src={agencyStampUrl}
-                alt="ختم رواد الرقمية"
-                className="h-24 mx-auto object-contain my-2"
-              />
-            ) : (
-              <div className="my-2 w-24 h-24 rounded-full border-2 border-dashed border-[#56138A]/50 flex flex-col items-center justify-center text-[9px] text-[#56138A] font-black p-2">
-                <Stamp className="w-4 h-4 mb-0.5" />
-                <span>رواد الرقمية</span>
-                <span>7043026843</span>
-              </div>
-            )}
-            <p className="text-[11px] text-[#4B5563] font-bold">أ. فهد عيد الحربي</p>
+            <img
+              src={agencyStampUrl || "/images/rowad-stamp-sig.png"}
+              alt="ختم وتوقيع رواد الرقمية"
+              className="h-24 mx-auto object-contain my-2"
+            />
+            <p className="text-[11px] text-[#4B5563] font-bold">
+              السيد الدكتور / فهد عيد الحربي
+            </p>
           </div>
 
           <div className="p-4 rounded-2xl border border-[#ECE8F2] bg-[#FAF9FC] flex flex-col items-center justify-between min-h-[150px]">
