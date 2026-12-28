@@ -2,7 +2,8 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import confetti from "canvas-confetti";
-import { siteConfig, getPackageById } from "@/config/site";
+import { siteConfig } from "@/config/site";
+import { usePackages } from "@/components/landing/PackagesContext";
 import { trackLead, trackContact } from "@/lib/metaPixel";
 import {
   Send,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 
 export function LeadFormSection() {
+  const { websitePackages, storePackages, findPackageById } = usePackages();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [business, setBusiness] = useState("");
@@ -48,7 +50,7 @@ export function LeadFormSection() {
   }, []);
 
   const getPackageName = (id: string) => {
-    const found = getPackageById(id);
+    const found = findPackageById(id);
     return found ? `${found.name} (${found.price.toLocaleString("ar-SA")} ر.س)` : id;
   };
 
@@ -72,7 +74,7 @@ export function LeadFormSection() {
     isSubmittingRef.current = true;
 
     try {
-      const currentPkg = getPackageById(selectedPackage);
+      const currentPkg = findPackageById(selectedPackage);
       const resolvedPrice = currentPkg?.price || 0;
       const resolvedServiceType = currentPkg?.serviceType || "website";
 
@@ -268,14 +270,14 @@ export function LeadFormSection() {
                     className="w-full px-4 py-3 rounded-xl bg-white border border-[#D5CBE3] focus:border-[#56138A] focus:outline-none focus:ring-2 focus:ring-[#56138A]/10 text-sm text-[#15101E] font-medium"
                   >
                     <optgroup label="🌐 باقات المواقع التعريفية">
-                      {siteConfig.packages.map((pkg) => (
+                      {websitePackages.map((pkg) => (
                         <option key={pkg.id} value={pkg.id}>
                           {pkg.name} — {pkg.price.toLocaleString("ar-SA")} {pkg.currency}
                         </option>
                       ))}
                     </optgroup>
                     <optgroup label="🛒 باقات المتاجر الإلكترونية">
-                      {siteConfig.storePackages.map((pkg) => (
+                      {storePackages.map((pkg) => (
                         <option key={pkg.id} value={pkg.id}>
                           {pkg.name} — {pkg.price.toLocaleString("ar-SA")} {pkg.currency}
                         </option>

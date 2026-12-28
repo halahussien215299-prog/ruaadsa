@@ -2,6 +2,7 @@
 
 import React from "react";
 import { siteConfig } from "@/config/site";
+import { usePackages } from "@/components/landing/PackagesContext";
 import { trackContact } from "@/lib/metaPixel";
 import {
   Check,
@@ -20,6 +21,7 @@ interface StorePricingSectionProps {
 }
 
 export function StorePricingSection({ onSelectPackage }: StorePricingSectionProps) {
+  const { storePackages, minWebsitePrice } = usePackages();
   const handleSelect = (pkgId: string) => {
     if (onSelectPackage) {
       onSelectPackage(pkgId);
@@ -55,20 +57,20 @@ export function StorePricingSection({ onSelectPackage }: StorePricingSectionProp
           </p>
         </div>
 
-        {/* Clarification Notice: 399 SAR is for corporate/landing sites only */}
+        {/* Clarification Notice */}
         <div className="mb-10 p-4 sm:p-5 rounded-2xl bg-[#FCF8EE] border border-[#E9D6A0] text-xs sm:text-sm text-[#875D0D] flex items-start gap-3 shadow-xs">
           <Info className="w-5 h-5 text-[#C99726] flex-shrink-0 mt-0.5" />
           <div className="leading-relaxed">
             <strong className="font-black text-[#684605] block sm:inline mb-1 sm:mb-0 ml-1">
               توضيح هام للعملاء الكرام:
             </strong>
-            عرض الـ <strong>399 ريال</strong> خاص بـ <strong>المواقع التعريفية وصفحات الهبوط فقط</strong>. باقات المتاجر الإلكترونية أدناه مخصصة لعرض المنتجات، سلات الشراء، والربط مع شركات الشحن وبوابات الدفع الإلكتروني.
+            عرض الـ <strong>{minWebsitePrice.toLocaleString("en-US")} ريال</strong> خاص بـ <strong>المواقع التعريفية وصفحات الهبوط فقط</strong>. باقات المتاجر الإلكترونية أدناه مخصصة لعرض المنتجات، سلات الشراء، والربط مع شركات الشحن وبوابات الدفع الإلكتروني.
           </div>
         </div>
 
-        {/* 3 Store Packages Cards */}
+        {/* Store Packages Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
-          {siteConfig.storePackages.map((pkg) => {
+          {storePackages.map((pkg) => {
             const isFeatured = pkg.isRecommended;
 
             return (

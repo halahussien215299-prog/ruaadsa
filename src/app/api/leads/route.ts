@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Lead } from "@/models/Lead";
+import { PackageModel } from "@/models/Package";
 import { checkRateLimit } from "@/lib/security";
 import { getPackageById } from "@/config/site";
 
@@ -84,8 +85,20 @@ export async function POST(req: NextRequest) {
       console.warn("Idempotency check warning:", checkErr);
     }
 
-    // Resolve package metadata (price and service type)
-    const pkgInfo = getPackageById(validatedData.packageId);
+    // Resolve package metadata (price and service type) from DB first, then fallback to siteConfig
+    let dbPkg: { serviceType?: "website" | "store"; price?: number } | null = null;
+    try {
+      const db = await connectToDatabase();
+      if (db) {
+        dbPkg = await PackageModel.findOne({ id: validatedData.packageId })
+          .select("serviceType price")
+          .lean();
+      }
+    } catch {
+      // Fallback to static config
+    }
+
+    const pkgInfo = dbPkg || getPackageById(validatedData.packageId);
     const resolvedServiceType: "website" | "store" =
       validatedData.serviceType ||
       pkgInfo?.serviceType ||

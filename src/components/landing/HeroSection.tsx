@@ -2,6 +2,7 @@
 
 import React from "react";
 import { siteConfig } from "@/config/site";
+import { usePackages } from "@/components/landing/PackagesContext";
 import { trackContact } from "@/lib/metaPixel";
 import {
   Sparkles,
@@ -18,6 +19,7 @@ import {
 } from "lucide-react";
 
 export function HeroSection() {
+  const { minWebsitePrice } = usePackages();
   const valueProps = [
     { icon: Globe, text: "دومين .com مجاناً لسنة" },
     { icon: Server, text: "استضافة سريعة مشمولة" },
@@ -42,7 +44,7 @@ export function HeroSection() {
             عرض خاص للأنشطة والشركات السعودية
           </span>
           <span className="text-xs px-2 py-0.5 rounded-md bg-[#56138A] text-white font-black">
-            يبدأ من 399 ر.س
+            يبدأ من {minWebsitePrice.toLocaleString("en-US")} ر.س
           </span>
         </div>
 
@@ -50,7 +52,7 @@ export function HeroSection() {
         <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem] font-black text-[#15101E] leading-[1.25] tracking-tight">
           موقع إلكتروني احترافي لنشاطك{" "}
           <span className="relative inline-block mt-1 sm:mt-0">
-            <span className="relative z-10 text-[#56138A]">يبدأ من 399 ريال</span>
+            <span className="relative z-10 text-[#56138A]">يبدأ من {minWebsitePrice.toLocaleString("en-US")} ريال</span>
             <span
               className="absolute bottom-1 right-0 left-0 h-3 bg-[#F5D47A]/40 rounded-sm -z-0"
               aria-hidden="true"
@@ -86,7 +88,7 @@ export function HeroSection() {
             href="#lead-form"
             className="inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-xl font-bold text-base text-white bg-gradient-to-r from-[#56138A] via-[#6B17A6] to-[#320853] hover:from-[#430B6E] hover:to-[#200435] shadow-[0_10px_25px_-5px_rgba(86,19,138,0.35)] hover:shadow-[0_15px_30px_-5px_rgba(86,19,138,0.45)] transition-all transform active:scale-[0.98] group"
           >
-            <span>احجز موقعك الآن بـ 399 ر.س</span>
+            <span>احجز موقعك الآن بـ {minWebsitePrice.toLocaleString("en-US")} ر.س</span>
             <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
           </a>
 

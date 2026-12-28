@@ -13,17 +13,19 @@ import { FaqSection } from "@/components/landing/FaqSection";
 import { StickyMobileBar } from "@/components/landing/StickyMobileBar";
 import { ClarificationToast } from "@/components/landing/ClarificationToast";
 import { Footer } from "@/components/landing/Footer";
+import { PackagesProvider } from "@/components/landing/PackagesContext";
 
 export default function SingleLandingPage() {
   const [selectedPkg, setSelectedPkg] = useState<string>("business");
 
   return (
-    <main className="min-h-screen flex flex-col bg-white text-[#15101E] relative selection:bg-[#56138A] selection:text-white">
-      {/* 0. Minimalist Sticky Header with Official Logo on Clean White Background */}
-      <Header />
+    <PackagesProvider>
+      <main className="min-h-screen flex flex-col bg-white text-[#15101E] relative selection:bg-[#56138A] selection:text-white">
+        {/* 0. Minimalist Sticky Header with Official Logo on Clean White Background */}
+        <Header />
 
-      {/* 1. Hero Section: 399 SAR Offer */}
-      <HeroSection />
+        {/* 1. Hero Section */}
+        <HeroSection />
 
       {/* 2. Professional Visual Showcase: Real Website inside Laptop & Mobile */}
       <VisualMockupSection />
@@ -54,6 +56,7 @@ export default function SingleLandingPage() {
 
       {/* 9. Clarification Banner Toast (Appears after 7s, dismisses in 5s or on click) */}
       <ClarificationToast />
-    </main>
+      </main>
+    </PackagesProvider>
   );
 }

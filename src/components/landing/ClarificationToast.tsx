@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { Info, X, Check } from "lucide-react";
+import { usePackages } from "@/components/landing/PackagesContext";
 
 export function ClarificationToast() {
+  const { minWebsitePrice } = usePackages();
   const [isVisible, setIsVisible] = useState(false);
   const [progress, setProgress] = useState(100);
   const timerAppearRef = useRef<NodeJS.Timeout | null>(null);
@@ -100,7 +102,7 @@ export function ClarificationToast() {
         </div>
 
         <p className="text-xs sm:text-[13px] text-[#4A4458] leading-relaxed mb-4">
-          عرض الـ <strong className="text-[#56138A] font-black">399 ريال</strong> خاص بـ{" "}
+          عرض الـ <strong className="text-[#56138A] font-black">{minWebsitePrice.toLocaleString("en-US")} ريال</strong> خاص بـ{" "}
           <strong className="text-[#15101E] font-bold">المواقع التعريفية وصفحات الهبوط فقط</strong>.
           باقات المتاجر الإلكترونية أدناه مخصصة لعرض المنتجات، سلات الشراء، والربط مع شركات الشحن وبوابات الدفع الإلكتروني.
         </p>

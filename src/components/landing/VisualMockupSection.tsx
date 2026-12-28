@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { siteConfig } from "@/config/site";
+import { usePackages } from "@/components/landing/PackagesContext";
 import {
   Laptop,
   Smartphone,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 
 export function VisualMockupSection() {
+  const { minWebsitePrice } = usePackages();
   const [activeDevice, setActiveDevice] = useState<"both" | "laptop" | "mobile">("both");
 
   return (
@@ -138,7 +140,7 @@ export function VisualMockupSection() {
 
                   <div className="mt-3.5 flex items-center gap-2">
                     <span className="px-3 py-1 rounded-md text-[10px] font-bold bg-[#56138A] text-white shadow-xs">
-                      يبدأ من 399 ر.س
+                      يبدأ من {minWebsitePrice.toLocaleString("en-US")} ر.س
                     </span>
                     <span className="px-3 py-1 rounded-md text-[10px] font-bold bg-[#DCFCE7] text-[#14532D] border border-emerald-200">
                       دومين .com مجاناً
@@ -203,7 +205,7 @@ export function VisualMockupSection() {
                 {/* Mobile Hero Content */}
                 <div className="mt-2 text-center">
                   <span className="text-[7px] font-bold px-1.5 py-0.5 rounded bg-[#FAF2DC] text-[#966F13]">
-                    باقة 399 ر.س
+                    باقة {minWebsitePrice.toLocaleString("en-US")} ر.س
                   </span>
                   <p className="text-[9px] font-extrabold text-gray-900 mt-1 leading-tight">
                     موقعك متوافق مع كافة الجوالات

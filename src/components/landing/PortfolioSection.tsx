@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { portfolioItems, PortfolioItem } from "@/config/portfolio";
+import { usePackages } from "@/components/landing/PackagesContext";
 import {
   ExternalLink,
   Sparkles,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 
 export function PortfolioSection() {
+  const { minWebsitePrice } = usePackages();
   const [selectedFilter, setSelectedFilter] = useState<string>("all");
   const [visibleCount, setVisibleCount] = useState<number>(8);
 
@@ -249,7 +251,7 @@ export function PortfolioSection() {
                 هل تريد موقعاً بنفس هذه الجودة لنشاطك التجاري؟
               </p>
               <p className="text-xs text-[#6B7280]">
-                اختر باقتك الآن ابتداءً من 399 ريال فقط مع دومين واستضافة لسنة كاملة.
+                اختر باقتك الآن ابتداءً من {minWebsitePrice.toLocaleString("en-US")} ريال فقط مع دومين واستضافة لسنة كاملة.
               </p>
             </div>
           </div>
@@ -258,7 +260,7 @@ export function PortfolioSection() {
             href="#lead-form"
             className="flex-shrink-0 px-6 py-3 rounded-xl bg-gradient-to-r from-[#56138A] to-[#320853] text-white font-bold text-xs sm:text-sm shadow-md hover:from-[#430B6E] hover:to-[#200435] transition-all transform active:scale-95"
           >
-            احجز موقعك الآن بـ 399 ر.س
+            احجز موقعك الآن بـ {minWebsitePrice.toLocaleString("en-US")} ر.س
           </a>
         </div>
       </div>

@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { siteConfig, PricingPackage } from "@/config/site";
+import { siteConfig } from "@/config/site";
+import { usePackages } from "@/components/landing/PackagesContext";
 import { trackContact } from "@/lib/metaPixel";
 import {
   Check,
@@ -18,6 +19,7 @@ interface PricingSectionProps {
 }
 
 export function PricingSection({ onSelectPackage }: PricingSectionProps) {
+  const { websitePackages, minWebsitePrice } = usePackages();
   const handleSelect = (pkgId: string) => {
     if (onSelectPackage) {
       onSelectPackage(pkgId);
@@ -49,7 +51,7 @@ export function PricingSection({ onSelectPackage }: PricingSectionProps) {
             باقات تصميم المواقع التعريفية
           </h2>
           <p className="mt-3 text-sm sm:text-base text-[#4B5563]">
-            باقات متكاملة للمواقع التعريفية وصفحات الهبوط (عرض الـ 399 ريال خاص بالمواقع التعريفية فقط).
+            باقات متكاملة للمواقع التعريفية وصفحات الهبوط (عرض الـ {minWebsitePrice.toLocaleString("en-US")} ريال خاص بالمواقع التعريفية فقط).
           </p>
           <div className="mt-3.5">
             <a
@@ -61,9 +63,9 @@ export function PricingSection({ onSelectPackage }: PricingSectionProps) {
           </div>
         </div>
 
-        {/* 3 Packages Cards */}
+        {/* Packages Cards */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8 items-stretch">
-          {siteConfig.packages.map((pkg) => {
+          {websitePackages.map((pkg) => {
             const isFeatured = pkg.isRecommended;
 
             return (

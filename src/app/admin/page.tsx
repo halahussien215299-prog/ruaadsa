@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
+import { PackageManager } from "@/components/admin/PackageManager";
 import {
   Users,
   Clock,
@@ -24,6 +25,7 @@ import {
   Eye,
   KeyRound,
   Lock,
+  Layers,
 } from "lucide-react";
 
 interface LeadItem {
@@ -60,6 +62,7 @@ export default function AdminDashboardPage() {
   const [actionMsg, setActionMsg] = useState("");
   const [fetchError, setFetchError] = useState("");
   const [dbConnected, setDbConnected] = useState<boolean | null>(null);
+  const [activeTab, setActiveTab] = useState<"leads" | "packages">("leads");
 
   // Check auth and fetch leads
   const fetchLeads = async () => {
@@ -371,6 +374,32 @@ export default function AdminDashboardPage() {
 
       {/* Main Container */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
+        {/* Section Switcher Tabs */}
+        <div className="mb-5 flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-[#ECE8F2] w-fit shadow-xs">
+          <button
+            onClick={() => setActiveTab("leads")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeTab === "leads"
+                ? "bg-[#56138A] text-white shadow-xs"
+                : "text-[#4B5563] hover:bg-[#FAF9FC]"
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>الطلبات والعملاء ({metrics.total})</span>
+          </button>
+          <button
+            onClick={() => setActiveTab("packages")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeTab === "packages"
+                ? "bg-[#56138A] text-white shadow-xs"
+                : "text-[#4B5563] hover:bg-[#FAF9FC]"
+            }`}
+          >
+            <Layers className="w-4 h-4" />
+            <span>إدارة الباقات والأسعار</span>
+          </button>
+        </div>
+
         {/* Flash Message */}
         {actionMsg && (
           <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
@@ -378,6 +407,16 @@ export default function AdminDashboardPage() {
             <span>{actionMsg}</span>
           </div>
         )}
+
+        {activeTab === "packages" ? (
+          <PackageManager
+            onNotify={(msg) => {
+              setActionMsg(msg);
+              setTimeout(() => setActionMsg(""), 3500);
+            }}
+          />
+        ) : (
+          <>
 
         {/* Database / Fetch Error Message */}
         {fetchError && (
@@ -616,6 +655,8 @@ export default function AdminDashboardPage() {
             </table>
           </div>
         </div>
+          </>
+        )}
       </div>
     </main>
   );

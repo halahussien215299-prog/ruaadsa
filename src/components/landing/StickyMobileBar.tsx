@@ -2,10 +2,12 @@
 
 import React, { useState, useEffect } from "react";
 import { siteConfig } from "@/config/site";
+import { usePackages } from "@/components/landing/PackagesContext";
 import { trackContact } from "@/lib/metaPixel";
 import { MessageCircle, ArrowLeft, Sparkles, FolderKanban } from "lucide-react";
 
 export function StickyMobileBar() {
+  const { minWebsitePrice } = usePackages();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -53,7 +55,7 @@ export function StickyMobileBar() {
           className="col-span-5 flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl bg-gradient-to-r from-[#56138A] to-[#320853] text-white text-[11px] font-black shadow-md active:scale-95 transition-transform"
         >
           <Sparkles className="w-3.5 h-3.5 text-[#F5D47A]" />
-          <span>احجز بـ 399 ر.س</span>
+          <span>احجز بـ {minWebsitePrice.toLocaleString("en-US")} ر.س</span>
         </a>
       </div>
     </div>

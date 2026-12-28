@@ -14,6 +14,8 @@ export interface PricingPackage {
   revisionRounds: string;
   supportDuration: string;
   serviceType?: "website" | "store";
+  isActive?: boolean;
+  sortOrder?: number;
 }
 
 export interface SiteConfig {
@@ -64,7 +66,7 @@ export interface SiteConfig {
 export const siteConfig: SiteConfig = {
   name: "رواد الرقمية",
   legalName: "مؤسسة رواد الرقمية للدعاية والإعلان",
-  tagline: "تصميم مواقع إلكترونية احترافية للأنشطة والشركات السعودية تبدأ من 399 ريال",
+  tagline: "تصميم مواقع إلكترونية احترافية للأنشطة والشركات السعودية تبدأ من 1500 ريال",
   description:
     "مؤسسة رواد الرقمية للدعاية والإعلان — شريكك الموثوق لتصميم وتطوير مواقع إلكترونية عصرية وصفحات هبوط عالية التحويل تعزز مبيعاتك وتظهر نشاطك بصورة تليق بعلامتك.",
   logo: "/images/logo.png",
@@ -83,7 +85,7 @@ export const siteConfig: SiteConfig = {
 
   whatsappMessages: {
     default: "السلام عليكم ، شفت عرض المواقع الإلكترونية من رواد الرقمية ، وأرغب أعرف تفاصيل الباقات.",
-    heroCta: "السلام عليكم ، شفت عرض تصميم المواقع بـ 399 ريال من رواد الرقمية وأرغب في طلب موقع لنشاطي.",
+    heroCta: "السلام عليكم ، شفت عرض تصميم المواقع بـ 1500 ريال من رواد الرقمية وأرغب في طلب موقع لنشاطي.",
     packageInquiry: (packageName: string) =>
       `السلام عليكم ، شفت عرض المواقع الإلكترونية من رواد الرقمية ، وأرغب بالاستفسار عن (${packageName}).`,
     formDirectSubmit: (data) =>
@@ -108,8 +110,8 @@ export const siteConfig: SiteConfig = {
     {
       id: "launch",
       name: "باقة الانطلاقة",
-      price: 399,
-      originalPrice: 650,
+      price: 1500,
+      originalPrice: 2100,
       currency: "ريال",
       description: "الحل الاقتصادي المثالي لبدء حضور رقمي موثوق بتكلفة مدروسة ومميزات متكاملة.",
       targetAudience: "المشاريع الناشئة والأنشطة الصغيرة والمستقلين",
@@ -134,8 +136,8 @@ export const siteConfig: SiteConfig = {
       name: "باقة الأعمال",
       badge: "الخيار المرشح للمؤسسات",
       isRecommended: true,
-      price: 899,
-      originalPrice: 1400,
+      price: 2100,
+      originalPrice: 2900,
       currency: "ريال",
       description: "تصميم مخصص يعكس هويتك البصرية بدقة مع تهيئة لمحركات البحث وأدوات التحليل.",
       targetAudience: "الشركات والمؤسسات التجارية والخدمية",
@@ -158,8 +160,8 @@ export const siteConfig: SiteConfig = {
       id: "pro",
       name: "باقة الاحتراف",
       badge: "الأشمل للحملات الإعلانية",
-      price: 1699,
-      originalPrice: 2800,
+      price: 2940,
+      originalPrice: 4100,
       currency: "ريال",
       description: "منظومة تسويقية متكاملة مصممة لتحقيق أعلى معدل تحويل من الإعلانات المدفوعة.",
       targetAudience: "الشركات التي تعتمد على الحملات الإعلانية والمبيعات",
@@ -187,7 +189,7 @@ export const siteConfig: SiteConfig = {
       id: "store-catalog",
       name: "متجر بدون بوابة دفع",
       badge: "للبدء السريع وعرض المنتجات",
-      price: 1000,
+      price: 2500,
       currency: "ريال",
       serviceType: "store",
       description: "متجر إلكتروني احترافي لعرض المنتجات واستقبال الطلبات وتفاصيل الشراء مباشرة بدون دفع إلكتروني.",
@@ -212,7 +214,7 @@ export const siteConfig: SiteConfig = {
       name: "متجر على منصة سلة",
       badge: "المنصة الأوسع انتشاراً بالسعودية",
       isRecommended: true,
-      price: 1500,
+      price: 3500,
       currency: "ريال",
       serviceType: "store",
       description: "تهيئة وبناء وتصميم متجرك على منصة سلة السعودية مع ضبط خيارات الشحن والمدفوعات (السعر يشمل تهيئة وبناء المتجر فقط ، ولا يشمل اشتراك منصة سلة).",
@@ -236,7 +238,7 @@ export const siteConfig: SiteConfig = {
       id: "store-custom",
       name: "متجر خاص مع بوابة دفع",
       badge: "تحكم كامل واستقلالية بدون عمولات",
-      price: 3500,
+      price: 4900,
       currency: "ريال",
       serviceType: "store",
       description: "متجر ببرمجة وتصميم خاص مع سلة تسوق كاملة وإمكانية الربط ببوابة دفع إلكتروني بدون أي عمولات شهرية على مبيعاتك.",
