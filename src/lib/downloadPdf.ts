@@ -1,9 +1,19 @@
 import { toPng } from "html-to-image";
 import { jsPDF } from "jspdf";
 
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new window.Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Failed to load rendered image"));
+    img.src = src;
+  });
+}
+
 /**
- * Capture an HTML element and download it as an A4 (210x297mm) PDF file.
- * Uses html-to-image (SVG foreignObject) so Tailwind v4 colors & Arabic RTL fonts render accurately.
+ * Capture an HTML document and download it as an A4 (210x297mm) PDF file.
+ * Renders each [data-pdf-block] individually so clauses, tables, and signatures
+ * never get sliced in half across page boundaries.
  */
 export async function downloadElementAsA4Pdf(
   elementId: string,
@@ -14,12 +24,8 @@ export async function downloadElementAsA4Pdf(
     throw new Error("Document element not found");
   }
 
-  const dataUrl = await toPng(el, {
-    quality: 0.98,
-    pixelRatio: 2,
-    backgroundColor: "#ffffff",
-    cacheBust: true,
-  });
+  const blocks = Array.from(el.querySelectorAll<HTMLElement>("[data-pdf-block]"));
+  const targets = blocks.length > 0 ? blocks : [el];
 
   const pdf = new jsPDF({
     orientation: "portrait",
@@ -29,30 +35,32 @@ export async function downloadElementAsA4Pdf(
 
   const pageWidth = pdf.internal.pageSize.getWidth(); // 210mm
   const pageHeight = pdf.internal.pageSize.getHeight(); // 297mm
-  const margin = 6; // 6mm margin on each side
+  const margin = 10; // 10mm margin on all sides
   const contentWidth = pageWidth - margin * 2;
+  const maxPageY = pageHeight - margin;
+  const blockGap = 3.5;
 
-  const img = new window.Image();
-  await new Promise<void>((resolve, reject) => {
-    img.onload = () => resolve();
-    img.onerror = () => reject(new Error("Failed to load rendered image"));
-    img.src = dataUrl;
-  });
+  let currentY = margin;
 
-  const imgHeightMm = (img.height * contentWidth) / img.width;
-  const usablePageHeight = pageHeight - margin * 2;
+  for (const block of targets) {
+    const dataUrl = await toPng(block, {
+      quality: 0.98,
+      pixelRatio: 2,
+      backgroundColor: "#ffffff",
+      cacheBust: true,
+    });
 
-  let heightLeft = imgHeightMm;
-  let position = margin;
+    const img = await loadImage(dataUrl);
+    const blockHeightMm = (img.height * contentWidth) / img.width;
 
-  pdf.addImage(dataUrl, "PNG", margin, position, contentWidth, imgHeightMm);
-  heightLeft -= usablePageHeight;
+    // Move to next page before drawing if block doesn't fit on remaining space
+    if (currentY > margin && currentY + blockHeightMm > maxPageY) {
+      pdf.addPage();
+      currentY = margin;
+    }
 
-  while (heightLeft > 2) {
-    position = heightLeft - imgHeightMm + margin;
-    pdf.addPage();
-    pdf.addImage(dataUrl, "PNG", margin, position, contentWidth, imgHeightMm);
-    heightLeft -= usablePageHeight;
+    pdf.addImage(dataUrl, "PNG", margin, currentY, contentWidth, blockHeightMm);
+    currentY += blockHeightMm + blockGap;
   }
 
   pdf.save(filename.endsWith(".pdf") ? filename : `${filename}.pdf`);

@@ -331,13 +331,14 @@ function ClientSignInner() {
           id="printable-client-document"
           className="bg-white rounded-3xl border border-[#ECE8F2] p-6 sm:p-10 shadow-sm print:shadow-none print:border-0 print:p-4"
         >
-          {/* Bismillah */}
-          <p className="text-center text-xs font-bold text-[#320853] mb-3">
-            بسم الله الرحمن الرحيم
-          </p>
+          <div data-pdf-block className="pb-4 border-b-2 border-[#56138A]">
+            {/* Bismillah */}
+            <p className="text-center text-xs font-bold text-[#320853] mb-3">
+              بسم الله الرحمن الرحيم
+            </p>
 
-          {/* Header */}
-          <div className="flex items-start justify-between pb-5 border-b-2 border-[#56138A]">
+            {/* Header */}
+            <div className="flex items-start justify-between">
             <div className="flex items-center gap-3">
               <div className="relative w-14 h-14 flex-shrink-0">
                 <Image
@@ -371,10 +372,11 @@ function ClientSignInner() {
               </p>
               <p className="text-xs text-[#6B7280]">التاريخ: {contract.issueDate}</p>
             </div>
+            </div>
           </div>
 
           {/* Parties Info */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-5 border-b border-[#ECE8F2] text-xs">
+          <div data-pdf-block className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-5 border-b border-[#ECE8F2] text-xs">
             <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-1">
               <p className="font-black text-[#56138A] mb-1">الطرف الأول (المصمم):</p>
               <p><strong>الجهة:</strong> مؤسسة رواد الرقمية للدعاية والإعلان</p>
@@ -404,6 +406,7 @@ function ClientSignInner() {
               {contract.clauses.map((clause, idx) => (
                 <div
                   key={idx}
+                  data-pdf-block
                   className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] text-xs leading-relaxed"
                 >
                   <p className="font-black text-[#320853] mb-1.5">{clause.title}</p>
@@ -414,7 +417,7 @@ function ClientSignInner() {
           )}
 
           {/* Financial Table */}
-          <div className="py-5">
+          <div data-pdf-block className="py-5">
             <table className="w-full text-right text-xs border border-[#ECE8F2] rounded-xl overflow-hidden">
               <thead className="bg-[#F5EEFA] text-[#320853]">
                 <tr>
@@ -462,14 +465,14 @@ function ClientSignInner() {
           </div>
 
           {contract.extraTerms && (
-            <div className="p-4 rounded-2xl bg-[#FCF8EE] border border-[#E9D6A0] text-xs text-[#684605] leading-relaxed mb-6">
+            <div data-pdf-block className="p-4 rounded-2xl bg-[#FCF8EE] border border-[#E9D6A0] text-xs text-[#684605] leading-relaxed mb-6">
               <p className="font-black mb-1">ملاحظات وشروط إضافية:</p>
               <p className="whitespace-pre-line">{contract.extraTerms}</p>
             </div>
           )}
 
           {/* Bank Transfer & QR Code Box */}
-          <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+          <div data-pdf-block className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
             <div className="space-y-1">
               <p className="font-black text-[#320853]">بيانات التحويل البنكي المعتمدة:</p>
               <p className="font-bold text-[#15101E]">
@@ -493,7 +496,7 @@ function ClientSignInner() {
           </div>
 
           {/* Signatures & Stamps Section */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 text-xs text-center">
+          <div data-pdf-block className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 text-xs text-center">
             {/* First Party */}
             <div className="p-4 rounded-2xl border border-[#ECE8F2] bg-[#FAF9FC] flex flex-col items-center justify-between min-h-[160px]">
               <p className="font-black text-[#320853]">
