@@ -82,8 +82,9 @@ export async function POST(req: NextRequest) {
     const recentMessages = parsed.messages.slice(-12);
     const lastUserMessage = recentMessages[recentMessages.length - 1]?.content || "";
 
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (!apiKey) {
+    const geminiKey = process.env.GEMINI_API_KEY;
+    const openaiKey = process.env.OPENAI_API_KEY;
+    if (!geminiKey && !openaiKey) {
       return NextResponse.json(
         {
           success: false,
@@ -141,29 +142,71 @@ ${storeSummary}
 4. التواصل والطلب:
    - يمكن للعميل الطلب مباشرة عبر نموذج الحجز أسفل الصفحة، أو التواصل عبر واتساب (${siteConfig.contact.whatsappFormatted}) أو الاتصال (${siteConfig.contact.phoneFormatted}).`;
 
-    const openaiRes = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        temperature: 0.6,
-        max_tokens: 450,
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...recentMessages.map((m) => ({
-            role: m.role,
-            content: m.content,
-          })),
-        ],
-      }),
-    });
+    let replyText: string | null = null;
 
-    if (!openaiRes.ok) {
-      const errBody = await openaiRes.text().catch(() => "");
-      console.error("OpenAI API error:", openaiRes.status, errBody);
+    if (geminiKey) {
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
+          geminiKey
+        )}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: recentMessages.map((m) => ({
+              role: m.role === "assistant" ? "model" : "user",
+              parts: [{ text: m.content }],
+            })),
+            generationConfig: {
+              temperature: 0.65,
+              maxOutputTokens: 450,
+            },
+          }),
+        }
+      );
+
+      if (geminiRes.ok) {
+        const gData = await geminiRes.json();
+        replyText =
+          gData?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+      } else {
+        const errBody = await geminiRes.text().catch(() => "");
+        console.error("Gemini API error:", geminiRes.status, errBody);
+      }
+    }
+
+    if (!replyText && openaiKey) {
+      const openaiRes = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${openaiKey}`,
+        },
+        body: JSON.stringify({
+          model: "gpt-4o-mini",
+          temperature: 0.6,
+          max_tokens: 450,
+          messages: [
+            { role: "system", content: systemPrompt },
+            ...recentMessages.map((m) => ({
+              role: m.role,
+              content: m.content,
+            })),
+          ],
+        }),
+      });
+
+      if (openaiRes.ok) {
+        const data = await openaiRes.json();
+        replyText = data?.choices?.[0]?.message?.content?.trim() || null;
+      } else {
+        const errBody = await openaiRes.text().catch(() => "");
+        console.error("OpenAI API error:", openaiRes.status, errBody);
+      }
+    }
+
+    if (!replyText) {
       return NextResponse.json(
         {
           success: false,
@@ -173,11 +216,6 @@ ${storeSummary}
         { status: 502 }
       );
     }
-
-    const data = await openaiRes.json();
-    const replyText: string =
-      data?.choices?.[0]?.message?.content?.trim() ||
-      "أهلاً بك! كيف أقدر أساعدك اليوم بخصوص تصميم موقعك أو متجرك؟";
 
     const actions = inferActions(lastUserMessage, replyText);
 
