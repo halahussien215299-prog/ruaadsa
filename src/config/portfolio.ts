@@ -65,24 +65,6 @@ export const portfolioItems: PortfolioItem[] = [
 
   // متاجر إلكترونية
   {
-    id: "darzaid",
-    name: "متجر دار زيد",
-    category: "ecommerce",
-    categoryLabel: "متجر إلكتروني",
-    url: "https://darzaid-sa.com/",
-    description: "متجر تجارة إلكترونية متكامل لعرض وبيع المنتجات مع بوابات دفع سريعة.",
-    badge: "متجر متكامل",
-  },
-  {
-    id: "teeshirtate",
-    name: "متجر تي شيرتاتي",
-    category: "ecommerce",
-    categoryLabel: "متجر إلكتروني",
-    url: "https://www.teeshirtate.com/",
-    description: "منصة بيع أزياء وتصاميم عصرية متوافقة مع بوابات الدفع والشحن في السعودية.",
-    badge: "متجر أزياء",
-  },
-  {
     id: "adraj-shop",
     name: "متجر أدراج شوب",
     category: "ecommerce",
