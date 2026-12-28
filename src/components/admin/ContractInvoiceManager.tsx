@@ -1,9 +1,19 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { siteConfig } from "@/config/site";
-import { FileText, Receipt, Printer } from "lucide-react";
+import {
+  FileText,
+  Receipt,
+  Printer,
+  Link2,
+  Copy,
+  CheckCircle2,
+  MessageCircle,
+  Trash2,
+  ExternalLink,
+} from "lucide-react";
 
 interface LeadOption {
   _id: string;
@@ -20,10 +30,29 @@ interface ContractInvoiceManagerProps {
   leads?: LeadOption[];
 }
 
+interface SavedContractItem {
+  _id: string;
+  token: string;
+  docType: "contract" | "invoice";
+  docNumber: string;
+  clientName: string;
+  clientPhone: string;
+  packageName: string;
+  totalAmount: number;
+  status: "pending" | "signed";
+  signedAt?: string;
+  createdAt: string;
+}
+
 export function ContractInvoiceManager({
   leads = [],
 }: ContractInvoiceManagerProps) {
-  const [docType, setDocType] = useState<"contract" | "invoice">("invoice");
+  const [docType, setDocType] = useState<"contract" | "invoice">("contract");
+  const [savedContracts, setSavedContracts] = useState<SavedContractItem[]>([]);
+  const [creatingLink, setCreatingLink] = useState(false);
+  const [generatedLink, setGeneratedLink] = useState("");
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [linkError, setLinkError] = useState("");
   const [selectedLeadId, setSelectedLeadId] = useState("");
   const [docNumber, setDocNumber] = useState(
     `RD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`
@@ -69,6 +98,89 @@ export function ContractInvoiceManager({
     window.print();
   };
 
+  const fetchSavedContracts = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/contracts?_t=" + Date.now(), {
+        cache: "no-store",
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setSavedContracts(data.contracts || []);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchSavedContracts();
+  }, [fetchSavedContracts]);
+
+  const handleGenerateSignLink = async () => {
+    if (!clientName.trim()) {
+      setLinkError("يرجى إدخال اسم العميل أولاً لإنشاء رابط التوقيع");
+      return;
+    }
+    setCreatingLink(true);
+    setLinkError("");
+    setGeneratedLink("");
+    try {
+      const res = await fetch("/api/admin/contracts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          docType,
+          docNumber,
+          issueDate,
+          clientName: clientName.trim(),
+          clientPhone: clientPhone.trim(),
+          clientBusiness: clientBusiness.trim(),
+          packageName,
+          baseAmount,
+          vatRate,
+          vatAmount,
+          totalAmount,
+          paidAmount: paid,
+          remainingAmount: remaining,
+          domainChoice,
+          deliveryDays,
+          salesRep: salesRep.trim(),
+          extraTerms,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.signPath) {
+        const fullUrl = `${window.location.origin}${data.signPath}`;
+        setGeneratedLink(fullUrl);
+        await fetchSavedContracts();
+      } else {
+        setLinkError(data.message || "تعذر إنشاء رابط التوقيع");
+      }
+    } catch {
+      setLinkError("خطأ في الاتصال بالخادم");
+    } finally {
+      setCreatingLink(false);
+    }
+  };
+
+  const handleCopyLink = (url: string) => {
+    navigator.clipboard.writeText(url);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+  };
+
+  const handleDeleteContract = async (id: string) => {
+    if (!confirm("هل تريد حذف هذا العقد من السجل؟")) return;
+    try {
+      const res = await fetch(`/api/admin/contracts?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (res.ok) await fetchSavedContracts();
+    } catch {
+      // ignore
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Controls & Editor (Hidden when printing) */}
@@ -112,6 +224,18 @@ export function ContractInvoiceManager({
 
             <button
               type="button"
+              onClick={handleGenerateSignLink}
+              disabled={creatingLink}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#C99726] hover:bg-[#B3841E] text-white text-xs font-bold shadow-sm disabled:opacity-60"
+            >
+              <Link2 className="w-4 h-4" />
+              <span>
+                {creatingLink ? "جارٍ الإنشاء..." : "إنشاء رابط توقيع للعميل"}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={handlePrint}
               className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm"
             >
@@ -120,6 +244,49 @@ export function ContractInvoiceManager({
             </button>
           </div>
         </div>
+
+        {linkError && (
+          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold">
+            {linkError}
+          </div>
+        )}
+
+        {generatedLink && (
+          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2.5">
+            <p className="text-xs font-black text-emerald-900 flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+              <span>تم إنشاء رابط التوقيع الإلكتروني للعميل بنجاح:</span>
+            </p>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                dir="ltr"
+                value={generatedLink}
+                className="flex-1 px-3 py-2 rounded-xl bg-white border border-emerald-300 text-xs font-mono text-[#15101E]"
+              />
+              <button
+                type="button"
+                onClick={() => handleCopyLink(generatedLink)}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-emerald-300 hover:bg-emerald-100 text-emerald-800 text-xs font-bold"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>{copiedLink ? "تم النسخ!" : "نسخ الرابط"}</span>
+              </button>
+              <a
+                href={`https://wa.me/${clientPhone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
+                  `السلام عليكم ${clientName}، تفضل رابط العقد الإلكتروني الخاص بكم مع مؤسسة رواد الرقمية للمراجعة والتوقيع:\n${generatedLink}`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>إرسال للعميل واتساب</span>
+              </a>
+            </div>
+          </div>
+        )}
 
         {/* Auto-fill from Lead */}
         {leads.length > 0 && (
@@ -435,6 +602,75 @@ export function ContractInvoiceManager({
           </div>
         </div>
       </div>
+
+      {/* Saved Contracts & Signing Status List */}
+      {savedContracts.length > 0 && (
+        <div className="print:hidden bg-white rounded-2xl border border-[#ECE8F2] overflow-hidden shadow-xs">
+          <div className="px-5 py-3.5 border-b border-[#ECE8F2] bg-[#FAF9FC] text-xs font-black text-[#15101E]">
+            سجل العقود وروابط التوقيع المُصدرة ({savedContracts.length})
+          </div>
+          <div className="divide-y divide-[#ECE8F2]">
+            {savedContracts.map((c) => {
+              const url =
+                typeof window !== "undefined"
+                  ? `${window.location.origin}/sign/${c.token}`
+                  : `/sign/${c.token}`;
+              return (
+                <div
+                  key={c._id}
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-black text-[#15101E]">{c.clientName}</span>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          c.status === "signed"
+                            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                            : "bg-amber-50 text-amber-800 border border-amber-200"
+                        }`}
+                      >
+                        {c.status === "signed" ? "تم التوقيع ✅" : "بانتظار التوقيع ⏳"}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#6B7280] mt-0.5">
+                      {c.packageName} • {c.totalAmount.toLocaleString("en-US")} ر.س •{" "}
+                      <span className="font-mono">{c.docNumber}</span>
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleCopyLink(url)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#F5EEFA] text-[#56138A] font-bold text-[11px]"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>نسخ الرابط</span>
+                    </button>
+                    <a
+                      href={`/sign/${c.token}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-[#ECE8F2] text-[#15101E] font-bold text-[11px]"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      <span>فتح</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteContract(c._id)}
+                      className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
