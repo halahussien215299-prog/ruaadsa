@@ -3,6 +3,7 @@
 import React from "react";
 import { siteConfig } from "@/config/site";
 import { usePackages } from "@/components/landing/PackagesContext";
+import { PackageHighlightsCards } from "@/components/landing/PackageHighlightsCards";
 import { trackContact } from "@/lib/metaPixel";
 import {
   Check,
@@ -10,8 +11,6 @@ import {
   MessageCircle,
   Clock,
   Layers,
-  Info,
-  Bot,
 } from "lucide-react";
 
 interface PricingSectionProps {
@@ -193,27 +192,8 @@ export function PricingSection({ onSelectPackage }: PricingSectionProps) {
           })}
         </div>
 
-        {/* Clear Terms Note */}
-        <div className="mt-10 p-4 sm:p-5 rounded-2xl bg-white border border-[#ECE8F2] space-y-2 text-xs text-[#4B5563] shadow-2xs">
-          <div className="flex items-start gap-3">
-            <Info className="w-4 h-4 text-[#C99726] flex-shrink-0 mt-0.5" />
-            <span>
-              <strong>استضافة Hostinger وملكية العميل:</strong> في <strong>الباقة الثانية والثالثة</strong> يستلم العميل دومين واستضافة <strong>Hostinger</strong> خاصة به وبإيميله. كما تشمل الباقات دومين <code className="font-bold text-[#56138A]">.com</code> واستضافة (عامين للأولى، و3 سنوات للثانية والثالثة أو عامين لدومين <code className="font-bold text-[#56138A]">.sa</code>)، والتجديد السنوي <strong>500 ريال سنوياً</strong> بعد عامين من الاشتراك.
-            </span>
-          </div>
-          <div className="flex items-start gap-3 pt-2 border-t border-[#F3F0F8]">
-            <Info className="w-4 h-4 text-[#56138A] flex-shrink-0 mt-0.5" />
-            <span>
-              <strong>ملاحظة الدومين السعودي (.SA):</strong> في حال الرغبة بحجز دومين سعودي <code className="font-bold text-[#56138A]">.sa</code>، تزيد التكلفة <strong>200 ريال</strong> وتزيد مدة التنفيذ <strong>3 أيام عمل</strong>.
-            </span>
-          </div>
-          <div className="flex items-start gap-3 pt-2 border-t border-[#F3F0F8]">
-            <Bot className="w-4 h-4 text-[#56138A] flex-shrink-0 mt-0.5" />
-            <span>
-              <strong>شات بوت «رقمنة» الاحترافي (من منتجات رواد الرقمية):</strong> مشمول <strong>مجاناً لمدة شهر</strong> في الباقة الثانية والثالثة، وفي حال الرغبة بالاشتراك المستمر تكون التكلفة <strong>500 ريال سنوياً</strong> فقط.
-            </span>
-          </div>
-        </div>
+        {/* Highlighted Terms & Features Cards */}
+        <PackageHighlightsCards variant="website" />
       </div>
     </section>
   );

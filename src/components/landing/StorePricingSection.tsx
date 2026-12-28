@@ -3,6 +3,7 @@
 import React from "react";
 import { siteConfig } from "@/config/site";
 import { usePackages } from "@/components/landing/PackagesContext";
+import { PackageHighlightsCards } from "@/components/landing/PackageHighlightsCards";
 import { trackContact } from "@/lib/metaPixel";
 import {
   Check,
@@ -13,7 +14,6 @@ import {
   Info,
   ShieldCheck,
   CreditCard,
-  Bot,
 } from "lucide-react";
 
 interface StorePricingSectionProps {
@@ -194,27 +194,8 @@ export function StorePricingSection({ onSelectPackage }: StorePricingSectionProp
           })}
         </div>
 
-        {/* Domain & .SA Notice for Stores */}
-        <div className="mt-8 p-4 sm:p-5 rounded-2xl bg-[#FCF8EE] border border-[#E9D6A0] space-y-2 text-xs text-[#875D0D]">
-          <div className="flex items-start gap-2.5">
-            <Info className="w-4 h-4 text-[#C99726] flex-shrink-0 mt-0.5" />
-            <span>
-              <strong>استضافة Hostinger في جميع باقات المتاجر:</strong> كل باقات المتاجر الإلكترونية تشمل دومين واستضافة <strong>Hostinger مجاناً لمدة عامين</strong> خاصة بالعميل وبإيميله، والتجديد السنوي للدومين والاستضافة <strong>500 ريال سنوياً</strong> بعد عامين من الاشتراك.
-            </span>
-          </div>
-          <div className="flex items-start gap-2.5 pt-2 border-t border-[#E9D6A0]/60">
-            <Info className="w-4 h-4 text-[#C99726] flex-shrink-0 mt-0.5" />
-            <span>
-              <strong>الدومين السعودي (.SA):</strong> في حال اختيار دومين سعودي <strong>.sa</strong> تزيد التكلفة <strong>200 ريال</strong> وتزيد مدة التنفيذ <strong>3 أيام عمل</strong>.
-            </span>
-          </div>
-          <div className="flex items-start gap-2.5 pt-2 border-t border-[#E9D6A0]/60">
-            <Bot className="w-4 h-4 text-emerald-700 flex-shrink-0 mt-0.5" />
-            <span>
-              <strong>شات بوت «رقمنة» الاحترافي (من منتجات رواد الرقمية):</strong> مشمول <strong>مجاناً لمدة شهر</strong> في الباقة الثانية والثالثة، وفي حال الاشتراك السنوي تكون التكلفة <strong>500 ريال سنوياً</strong> فقط.
-            </span>
-          </div>
-        </div>
+        {/* Highlighted Terms & Features Cards */}
+        <PackageHighlightsCards variant="store" />
 
         {/* Bottom Trust Guarantee */}
         <div className="mt-10 p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#4B5563]">
