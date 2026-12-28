@@ -9,31 +9,12 @@ import { trackContact } from "@/lib/metaPixel";
 import { MessageCircle, ArrowLeft, FolderKanban, Bot, Layers, X } from "lucide-react";
 
 export function Header() {
-  const { minWebsitePrice, minStorePrice } = usePackages();
+  const { minWebsitePrice, siteContent } = usePackages();
   const [isScrolled, setIsScrolled] = useState(false);
   const [promoIndex, setPromoIndex] = useState(0);
   const [promoDismissed, setPromoDismissed] = useState(false);
 
-  const promoItems = [
-    {
-      badge: "جديد",
-      text: "شات بوت «رقمنة» بأسلوب بشري — مجاناً لمدة شهر في الباقة 2 و 3 (ثم 500 ر.س/سنوياً)",
-      cta: "جرّب رقمنة",
-      action: "raqmana" as const,
-    },
-    {
-      badge: "عرض خاص",
-      text: `مواقع تبدأ من ${minWebsitePrice.toLocaleString("en-US")} ر.س ومتاجر من ${minStorePrice.toLocaleString("en-US")} ر.س مع استضافة Hostinger بإيميلك`,
-      cta: "عرض الباقات",
-      action: "pricing" as const,
-    },
-    {
-      badge: "ميزة حصرية",
-      text: "كل باقات المتاجر تشمل دومين واستضافة Hostinger مجاناً عامين — والتجديد 500 ر.س/سنوياً",
-      cta: "باقات المتاجر",
-      action: "store-pricing" as const,
-    },
-  ];
+  const promoItems = siteContent.promo.topBarMessages;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -60,9 +41,12 @@ export function Header() {
     if (el) el.scrollIntoView({ behavior: "smooth" });
   };
 
-  const whatsappUrl = `https://wa.me/${siteConfig.contact.whatsapp.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
+  const whatsappUrl = `https://wa.me/${siteContent.contact.whatsapp.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
     siteConfig.whatsappMessages.heroCta
   )}`;
+
+  const showPromoBar = siteContent.promo.showTopBar && !promoDismissed && promoItems.length > 0;
+  const activePromo = promoItems[promoIndex % Math.max(1, promoItems.length)];
 
   return (
     <header
@@ -73,7 +57,7 @@ export function Header() {
       }`}
     >
       {/* Top Rotating Promotional Bar */}
-      {!promoDismissed && (
+      {showPromoBar && activePromo && (
         <div className="bg-gradient-to-l from-[#320853] via-[#56138A] to-[#320853] text-white py-1.5 px-3 border-b border-white/10">
           <div className="max-w-6xl mx-auto flex items-center justify-between gap-2">
             <div className="flex-1 flex items-center justify-center overflow-hidden min-h-[24px]">
@@ -87,22 +71,22 @@ export function Header() {
                   className="flex items-center justify-center gap-2 text-[11px] sm:text-xs font-medium text-center"
                 >
                   <span className="hidden xs:inline-flex items-center px-2 py-0.5 rounded-full bg-[#F5D47A] text-[#320853] text-[10px] font-black flex-shrink-0">
-                    {promoItems[promoIndex].badge}
+                    {activePromo.badge}
                   </span>
                   <span className="truncate max-w-[230px] sm:max-w-none">
-                    {promoItems[promoIndex].text}
+                    {activePromo.text}
                   </span>
                   <button
                     type="button"
-                    onClick={() => handlePromoClick(promoItems[promoIndex].action)}
+                    onClick={() => handlePromoClick(activePromo.action)}
                     className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-[#F5D47A] font-bold text-[10px] sm:text-[11px] flex-shrink-0 transition-colors cursor-pointer"
                   >
-                    {promoItems[promoIndex].action === "raqmana" ? (
+                    {activePromo.action === "raqmana" ? (
                       <Bot className="w-3 h-3" />
                     ) : (
                       <Layers className="w-3 h-3" />
                     )}
-                    <span>{promoItems[promoIndex].cta}</span>
+                    <span>{activePromo.cta}</span>
                   </button>
                 </motion.div>
               </AnimatePresence>

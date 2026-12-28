@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { siteConfig } from "@/config/site";
+import { usePackages } from "@/components/landing/PackagesContext";
 import { ChevronDown, HelpCircle } from "lucide-react";
 
 export function FaqSection() {
+  const { siteContent } = usePackages();
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   const toggle = (idx: number) => {
@@ -26,7 +27,7 @@ export function FaqSection() {
 
         {/* Accordion */}
         <div className="space-y-3">
-          {siteConfig.faqs.map((faq, idx) => {
+          {siteContent.faqs.map((faq, idx) => {
             const isOpen = openIndex === idx;
 
             return (

@@ -7,7 +7,7 @@ import { trackContact } from "@/lib/metaPixel";
 import { MessageCircle, ArrowLeft, FolderKanban } from "lucide-react";
 
 export function StickyMobileBar() {
-  const { minWebsitePrice } = usePackages();
+  const { minWebsitePrice, siteContent } = usePackages();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -19,7 +19,7 @@ export function StickyMobileBar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  const whatsappUrl = `https://wa.me/${siteConfig.contact.whatsapp.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
+  const whatsappUrl = `https://wa.me/${siteContent.contact.whatsapp.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
     siteConfig.whatsappMessages.heroCta
   )}`;
 

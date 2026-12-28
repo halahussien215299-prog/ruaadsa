@@ -16,42 +16,43 @@ import {
 } from "lucide-react";
 
 export function PortfolioSection() {
-  const { minWebsitePrice } = usePackages();
+  const { minWebsitePrice, siteContent } = usePackages();
+  const items = siteContent.portfolio;
   const [selectedFilter, setSelectedFilter] = useState<string>("all");
   const [visibleCount, setVisibleCount] = useState<number>(8);
 
   const filters = [
-    { id: "all", label: "جميع الأعمال", count: portfolioItems.length, icon: Globe },
+    { id: "all", label: "جميع الأعمال", count: items.length, icon: Globe },
     {
       id: "company",
       label: "شركات ومقاولات",
-      count: portfolioItems.filter((i) => i.category === "company").length,
+      count: items.filter((i) => i.category === "company").length,
       icon: Building2,
     },
     {
       id: "ecommerce",
       label: "متاجر إلكترونية",
-      count: portfolioItems.filter((i) => i.category === "ecommerce").length,
+      count: items.filter((i) => i.category === "ecommerce").length,
       icon: ShoppingCart,
     },
     {
       id: "medical_legal",
       label: "عيادات ومحاماة",
-      count: portfolioItems.filter((i) => i.category === "medical_legal").length,
+      count: items.filter((i) => i.category === "medical_legal").length,
       icon: Stethoscope,
     },
     {
       id: "industry",
       label: "مصانع ومياه",
-      count: portfolioItems.filter((i) => i.category === "industry").length,
+      count: items.filter((i) => i.category === "industry").length,
       icon: Factory,
     },
   ];
 
   const filteredItems =
     selectedFilter === "all"
-      ? portfolioItems
-      : portfolioItems.filter((item) => item.category === selectedFilter);
+      ? items
+      : items.filter((item) => item.category === selectedFilter);
 
   const displayedItems = filteredItems.slice(0, visibleCount);
 

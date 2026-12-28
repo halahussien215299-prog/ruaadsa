@@ -3,10 +3,12 @@
 import React from "react";
 import Image from "next/image";
 import { siteConfig } from "@/config/site";
+import { usePackages } from "@/components/landing/PackagesContext";
 import { trackContact } from "@/lib/metaPixel";
 import { Phone, MessageCircle, Mail, MapPin, ShieldCheck } from "lucide-react";
 
 export function Footer() {
+  const { siteContent } = usePackages();
   const currentYear = 2026;
 
   return (
@@ -28,7 +30,7 @@ export function Footer() {
                 {siteConfig.legalName}
               </h3>
               <p className="text-xs text-[#6B7280]">
-                تسويق رقمي وتصميم مواقع احترافية — {siteConfig.city}
+                تسويق رقمي وتصميم مواقع احترافية — {siteContent.contact.city}
               </p>
             </div>
           </div>
@@ -36,16 +38,16 @@ export function Footer() {
           {/* Quick Contact Line */}
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-semibold">
             <a
-              href={`tel:${siteConfig.contact.phone}`}
+              href={`tel:${siteContent.contact.phone}`}
               onClick={() => trackContact("Phone", "Footer Direct Call")}
               className="flex items-center gap-1.5 text-[#320853] hover:text-[#56138A] transition-colors"
             >
               <Phone className="w-3.5 h-3.5 text-[#56138A]" />
-              <span dir="ltr">{siteConfig.contact.phoneFormatted}</span>
+              <span dir="ltr">{siteContent.contact.phoneFormatted}</span>
             </a>
 
             <a
-              href={`https://wa.me/${siteConfig.contact.whatsapp.replace(/[^0-9]/g, "")}`}
+              href={`https://wa.me/${siteContent.contact.whatsapp.replace(/[^0-9]/g, "")}`}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => trackContact("WhatsApp", "Footer WhatsApp")}
@@ -57,7 +59,7 @@ export function Footer() {
 
             <div className="flex items-center gap-1.5 text-[#6B7280]">
               <MapPin className="w-3.5 h-3.5 text-[#C99726]" />
-              <span>{siteConfig.city} — {siteConfig.country}</span>
+              <span>{siteContent.contact.city} — {siteConfig.country}</span>
             </div>
           </div>
         </div>

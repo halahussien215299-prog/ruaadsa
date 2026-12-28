@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 
 export function HeroSection() {
-  const { minWebsitePrice } = usePackages();
+  const { minWebsitePrice, siteContent } = usePackages();
   const valueProps = [
     { icon: Globe, text: "دومين واستضافة حتى 3 سنوات" },
     { icon: Server, text: "استضافة سحابية فائقة" },
@@ -27,7 +27,7 @@ export function HeroSection() {
     { icon: Sliders, text: "لوحة تحكم لإدارة المحتوى" },
   ];
 
-  const whatsappUrl = `https://wa.me/${siteConfig.contact.whatsapp.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
+  const whatsappUrl = `https://wa.me/${siteContent.contact.whatsapp.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
     siteConfig.whatsappMessages.heroCta
   )}`;
 
@@ -41,7 +41,7 @@ export function HeroSection() {
         <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#F5EEFA] border border-[#E4D1F5] text-[#56138A] mb-5 shadow-xs">
           <span className="flex h-2 w-2 rounded-full bg-[#C99726] animate-pulse" />
           <span className="text-xs sm:text-sm font-bold">
-            عرض خاص للأنشطة والشركات السعودية
+            {siteContent.hero.badgeText}
           </span>
           <span className="text-xs px-2 py-0.5 rounded-md bg-[#56138A] text-white font-black">
             يبدأ من {minWebsitePrice.toLocaleString("en-US")} ر.س
@@ -50,7 +50,7 @@ export function HeroSection() {
 
         {/* Primary Headline */}
         <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem] font-black text-[#15101E] leading-[1.25] tracking-tight">
-          موقع إلكتروني احترافي لنشاطك{" "}
+          {siteContent.hero.headlinePrefix}{" "}
           <span className="relative inline-block mt-1 sm:mt-0">
             <span className="relative z-10 text-[#56138A]">يبدأ من {minWebsitePrice.toLocaleString("en-US")} ريال</span>
             <span
@@ -62,8 +62,7 @@ export function HeroSection() {
 
         {/* Supporting Hook */}
         <p className="mt-5 text-base sm:text-lg md:text-xl text-[#4B5563] leading-relaxed max-w-2xl font-normal">
-          خلّ نشاطك يظهر بصورة احترافية قدّام عملائك. موقع متوافق مع الجوال ،
-          مع دومين .com واستضافة تبدأ من عامين حتى 3 سنوات ولوحة تحكم لإدارة محتواك.
+          {siteContent.hero.supportingText}
         </p>
 
         {/* 4 Core Value Highlight Chips */}
@@ -119,7 +118,7 @@ export function HeroSection() {
             className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl font-bold text-base text-[#320853] bg-white border border-[#D5CBE3] hover:border-[#56138A] hover:bg-[#FAF7FD] shadow-xs transition-all"
           >
             <FolderKanban className="w-5 h-5 text-[#C99726]" />
-            <span>نماذج من أعمالنا (24+ موقع)</span>
+            <span>نماذج من أعمالنا ({siteContent.portfolio.length}+ موقع)</span>
           </a>
         </div>
 

@@ -7,7 +7,7 @@ import { Bot, X, Layers, ArrowLeft, Server, CheckCircle2 } from "lucide-react";
 import { usePackages } from "@/components/landing/PackagesContext";
 
 export function ClarificationToast() {
-  const { minWebsitePrice, minStorePrice } = usePackages();
+  const { minWebsitePrice, minStorePrice, siteContent } = usePackages();
   const [isVisible, setIsVisible] = useState(false);
   const [progress, setProgress] = useState(100);
   const timerAppearRef = useRef<NodeJS.Timeout | null>(null);
@@ -77,7 +77,7 @@ export function ClarificationToast() {
 
   return (
     <AnimatePresence>
-      {isVisible && (
+      {isVisible && siteContent.promo.showSpotlightPopup && (
         <motion.aside
           role="dialog"
           aria-label="عروض رواد الرقمية ومنتج رقمنة"
