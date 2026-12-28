@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { siteConfig } from "@/config/site";
+import { siteConfig, getAllPackages } from "@/config/site";
 import { PackageManager } from "@/components/admin/PackageManager";
 import { SiteContentManager } from "@/components/admin/SiteContentManager";
 import { ChatLogsManager } from "@/components/admin/ChatLogsManager";
@@ -33,6 +33,8 @@ import {
   Bot,
   Wallet,
   FileText,
+  Plus,
+  X,
 } from "lucide-react";
 
 interface LeadItem {
@@ -72,6 +74,55 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState<
     "leads" | "packages" | "content" | "chat_logs" | "finance" | "contracts"
   >("leads");
+
+  const [addLeadOpen, setAddLeadOpen] = useState(false);
+  const [savingLead, setSavingLead] = useState(false);
+  const [newLead, setNewLead] = useState({
+    name: "",
+    phone: "",
+    business: "",
+    packageId: "business",
+    status: "new",
+    timeline: "فوراً",
+    contactMethod: "واتساب",
+    notes: "",
+  });
+
+  const handleCreateManualLead = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingLead(true);
+    setFetchError("");
+    try {
+      const res = await fetch("/api/admin/leads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newLead),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setAddLeadOpen(false);
+        setNewLead({
+          name: "",
+          phone: "",
+          business: "",
+          packageId: "business",
+          status: "new",
+          timeline: "فوراً",
+          contactMethod: "واتساب",
+          notes: "",
+        });
+        setActionMsg("تم إضافة العميل بنجاح ✅");
+        setTimeout(() => setActionMsg(""), 3500);
+        await fetchLeads();
+      } else {
+        setFetchError(data.message || "تعذر إضافة العميل");
+      }
+    } catch {
+      setFetchError("خطأ في الاتصال بالخادم");
+    } finally {
+      setSavingLead(false);
+    }
+  };
 
   // Check auth and fetch leads
   const fetchLeads = async () => {
@@ -573,6 +624,15 @@ export default function AdminDashboardPage() {
             </select>
 
             <button
+              type="button"
+              onClick={() => setAddLeadOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#56138A] hover:bg-[#430B6E] shadow-xs transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>إضافة عميل يدوياً</span>
+            </button>
+
+            <button
               onClick={exportToCSV}
               disabled={!leads.length}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-[#14532D] bg-[#DCFCE7] hover:bg-[#BBF7D0] border border-[#86EFAC] transition-colors disabled:opacity-50"
@@ -720,6 +780,151 @@ export default function AdminDashboardPage() {
             </table>
           </div>
         </div>
+
+        {/* Manual Add Lead Modal */}
+        {addLeadOpen && (
+          <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+            <form
+              onSubmit={handleCreateManualLead}
+              className="bg-white rounded-3xl border border-[#ECE8F2] w-full max-w-lg p-6 space-y-4 shadow-2xl"
+              dir="rtl"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-[#ECE8F2]">
+                <h3 className="text-base font-black text-[#15101E]">
+                  إضافة عميل / طلب جديد يدوياً
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setAddLeadOpen(false)}
+                  className="p-1.5 rounded-xl hover:bg-gray-100 text-gray-500"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold mb-1">اسم العميل *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="مثال: أ. محمد العتيبي"
+                      value={newLead.name}
+                      onChange={(e) => setNewLead({ ...newLead, name: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">رقم الجوال *</label>
+                    <input
+                      type="text"
+                      required
+                      dir="ltr"
+                      placeholder="05xxxxxxxx"
+                      value={newLead.phone}
+                      onChange={(e) => setNewLead({ ...newLead, phone: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold mb-1">النشاط التجاري</label>
+                    <input
+                      type="text"
+                      placeholder="مثال: شركة مقاولات"
+                      value={newLead.business}
+                      onChange={(e) => setNewLead({ ...newLead, business: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">الباقة المطلوبة</label>
+                    <select
+                      value={newLead.packageId}
+                      onChange={(e) => setNewLead({ ...newLead, packageId: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-xs bg-white"
+                    >
+                      {getAllPackages().map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name} ({p.price.toLocaleString("en-US")} ر.س)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold mb-1">الحالة</label>
+                    <select
+                      value={newLead.status}
+                      onChange={(e) => setNewLead({ ...newLead, status: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl border border-[#D5CBE3] text-xs bg-white"
+                    >
+                      <option value="new">جديد</option>
+                      <option value="contacted">تم التواصل</option>
+                      <option value="interested">مهتم</option>
+                      <option value="won">تم البيع</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">موعد التنفيذ</label>
+                    <select
+                      value={newLead.timeline}
+                      onChange={(e) => setNewLead({ ...newLead, timeline: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl border border-[#D5CBE3] text-xs bg-white"
+                    >
+                      <option value="فوراً">فوراً</option>
+                      <option value="خلال أسبوع">خلال أسبوع</option>
+                      <option value="مجرد استفسار">مجرد استفسار</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold mb-1">التواصل</label>
+                    <select
+                      value={newLead.contactMethod}
+                      onChange={(e) => setNewLead({ ...newLead, contactMethod: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-xl border border-[#D5CBE3] text-xs bg-white"
+                    >
+                      <option value="واتساب">واتساب</option>
+                      <option value="اتصال هاتفي">اتصال هاتفي</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold mb-1">ملاحظات (اختياري)</label>
+                  <input
+                    type="text"
+                    value={newLead.notes}
+                    onChange={(e) => setNewLead({ ...newLead, notes: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-[#ECE8F2] flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAddLeadOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-[#ECE8F2] text-xs font-bold text-gray-600"
+                >
+                  إلغاء
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingLead}
+                  className="px-5 py-2 rounded-xl bg-[#56138A] hover:bg-[#430B6E] text-white text-xs font-bold disabled:opacity-60"
+                >
+                  {savingLead ? "جارٍ الحفظ..." : "حفظ العميل"}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
           </>
         )}
       </div>

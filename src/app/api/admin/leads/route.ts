@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { connectToDatabase } from "@/lib/mongodb";
 import { Lead } from "@/models/Lead";
+import { PackageModel } from "@/models/Package";
+import { getPackageById } from "@/config/site";
 import { verifySignedSessionToken, sanitizeSearchString } from "@/lib/security";
 
 function checkAuth(req: NextRequest): boolean {
@@ -196,6 +199,84 @@ export async function DELETE(req: NextRequest) {
     console.error("Error deleting lead:", error);
     return NextResponse.json(
       { success: false, message: "حدث خطأ أثناء الحذف" },
+      { status: 500 }
+    );
+  }
+}
+
+const manualLeadSchema = z.object({
+  name: z.string().trim().min(2, "اسم العميل مطلوب").max(120),
+  phone: z.string().trim().min(7, "رقم الجوال مطلوب").max(25),
+  business: z.string().trim().max(120).optional().default(""),
+  packageId: z.string().trim().min(1).max(60),
+  status: z
+    .enum(["new", "contacted", "interested", "not_interested", "won", "closed"])
+    .default("new"),
+  timeline: z.string().trim().max(50).optional().default("فوراً"),
+  contactMethod: z.string().trim().max(50).optional().default("واتساب"),
+  notes: z.string().trim().max(500).optional().default(""),
+});
+
+export async function POST(req: NextRequest) {
+  if (!checkAuth(req)) {
+    return NextResponse.json(
+      { success: false, message: "غير مصرح لك بالوصول" },
+      { status: 401 }
+    );
+  }
+
+  try {
+    const db = await connectToDatabase();
+    if (!db) {
+      return NextResponse.json(
+        { success: false, message: "تعذر الاتصال بقاعدة البيانات" },
+        { status: 503 }
+      );
+    }
+
+    const body = await req.json();
+    const parsed = manualLeadSchema.parse(body);
+
+    const dbPkg = await PackageModel.findOne({ id: parsed.packageId }).lean();
+    const fallbackPkg = getPackageById(parsed.packageId);
+    const pkgName = dbPkg?.name || fallbackPkg?.name || parsed.packageId;
+    const pkgPrice = dbPkg?.price ?? fallbackPkg?.price ?? 0;
+    const serviceType: "website" | "store" =
+      (dbPkg?.serviceType as "website" | "store") ||
+      fallbackPkg?.serviceType ||
+      (parsed.packageId.startsWith("store") ? "store" : "website");
+
+    const reference = `RD-${Math.floor(100000 + Math.random() * 900000)}`;
+    const created = await Lead.create({
+      reference,
+      name: parsed.name,
+      phone: parsed.phone,
+      business: parsed.business,
+      packageId: parsed.packageId,
+      packageName: `${pkgName} (${pkgPrice.toLocaleString("en-US")} ر.س)`,
+      serviceType,
+      price: pkgPrice,
+      timeline: parsed.timeline,
+      contactMethod: parsed.contactMethod,
+      status: parsed.status,
+      notes: parsed.notes,
+      source: "admin_manual",
+    });
+
+    return NextResponse.json(
+      { success: true, lead: created, message: "تم إضافة العميل بنجاح" },
+      { status: 201 }
+    );
+  } catch (error: any) {
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { success: false, message: error.issues[0]?.message || "بيانات غير صالحة" },
+        { status: 400 }
+      );
+    }
+    console.error("Error adding manual lead:", error);
+    return NextResponse.json(
+      { success: false, message: "تعذر إضافة العميل" },
       { status: 500 }
     );
   }
