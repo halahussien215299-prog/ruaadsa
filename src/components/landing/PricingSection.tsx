@@ -12,6 +12,7 @@ import {
   Clock,
   Layers,
   Info,
+  Bot,
 } from "lucide-react";
 
 interface PricingSectionProps {
@@ -210,6 +211,12 @@ export function PricingSection({ onSelectPackage }: PricingSectionProps) {
             <Sparkles className="w-4 h-4 text-[#56138A] flex-shrink-0 mt-0.5" />
             <span>
               <strong>ملاحظة الدومين السعودي (.SA):</strong> في حال الرغبة بحجز دومين سعودي <code className="font-bold text-[#56138A]">.sa</code>، تزيد التكلفة <strong>200 ريال</strong> وتزيد مدة التنفيذ <strong>3 أيام عمل</strong>.
+            </span>
+          </div>
+          <div className="flex items-start gap-3 pt-2 border-t border-[#F3F0F8]">
+            <Bot className="w-4 h-4 text-[#56138A] flex-shrink-0 mt-0.5" />
+            <span>
+              <strong>شات بوت «رقمنة» الاحترافي (من منتجات رواد الرقمية):</strong> مشمول <strong>مجاناً لمدة شهر</strong> في الباقة الثانية والثالثة، وفي حال الرغبة بالاشتراك المستمر تكون التكلفة <strong>500 ريال سنوياً</strong> فقط.
             </span>
           </div>
         </div>

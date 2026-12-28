@@ -14,6 +14,7 @@ import {
   Info,
   ShieldCheck,
   CreditCard,
+  Bot,
 } from "lucide-react";
 
 interface StorePricingSectionProps {
@@ -210,6 +211,12 @@ export function StorePricingSection({ onSelectPackage }: StorePricingSectionProp
             <Sparkles className="w-4 h-4 text-[#C99726] flex-shrink-0 mt-0.5" />
             <span>
               <strong>الدومين السعودي (.SA):</strong> في حال اختيار دومين سعودي <strong>.sa</strong> تزيد التكلفة <strong>200 ريال</strong> وتزيد مدة التنفيذ <strong>3 أيام عمل</strong>.
+            </span>
+          </div>
+          <div className="flex items-start gap-2.5 pt-2 border-t border-[#E9D6A0]/60">
+            <Bot className="w-4 h-4 text-emerald-700 flex-shrink-0 mt-0.5" />
+            <span>
+              <strong>شات بوت «رقمنة» الاحترافي (من منتجات رواد الرقمية):</strong> مشمول <strong>مجاناً لمدة شهر</strong> في الباقة الثانية والثالثة، وفي حال الاشتراك السنوي تكون التكلفة <strong>500 ريال سنوياً</strong> فقط.
             </span>
           </div>
         </div>

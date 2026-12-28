@@ -12,6 +12,7 @@ import { LeadFormSection } from "@/components/landing/LeadFormSection";
 import { FaqSection } from "@/components/landing/FaqSection";
 import { StickyMobileBar } from "@/components/landing/StickyMobileBar";
 import { ClarificationToast } from "@/components/landing/ClarificationToast";
+import { RaqmanaChatbot } from "@/components/landing/RaqmanaChatbot";
 import { Footer } from "@/components/landing/Footer";
 import { PackagesProvider } from "@/components/landing/PackagesContext";
 
@@ -56,6 +57,9 @@ export default function SingleLandingPage() {
 
       {/* 9. Clarification Banner Toast (Appears after 7s, dismisses in 5s or on click) */}
       <ClarificationToast />
+
+      {/* 10. Raqmana AI Chatbot Widget (Raqmana - Digital Product by Rowad Digital) */}
+      <RaqmanaChatbot />
       </main>
     </PackagesProvider>
   );

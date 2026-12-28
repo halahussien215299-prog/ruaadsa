@@ -10,6 +10,7 @@ import {
   Clock,
   Sparkles,
   ShieldCheck,
+  Bot,
 } from "lucide-react";
 
 export function FeaturesSection() {
@@ -61,6 +62,14 @@ export function FeaturesSection() {
         "نبدأ فور استلام بياناتك ونسلّمك موقعك جاهزاً للعمل خلال أيام عمل محددة مع دعم فني وإرشادي متواصل.",
       badge: "التزام كامل",
       accent: "gold",
+    },
+    {
+      icon: Bot,
+      title: "شات بوت «رقمنة» الاحترافي (منتج رواد الرقمية)",
+      description:
+        "مساعد ذكي متطور يرد على استفسارات عملائك 24/7 ويوجههم للطلب المباشر. مشمول مجاناً لمدة شهر في الباقة الثانية والثالثة، والاشتراك السنوي بـ 500 ريال فقط.",
+      badge: "شهر مجاناً • 500 ر.س/سنوياً",
+      accent: "purple",
     },
   ];
 
