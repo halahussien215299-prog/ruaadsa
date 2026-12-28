@@ -410,6 +410,7 @@ export function RaqmanaChatbot() {
                 }`}
               >
                 <div
+                  dir="auto"
                   className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line shadow-2xs ${
                     msg.sender === "user"
                       ? "bg-[#56138A] text-white rounded-br-sm"
