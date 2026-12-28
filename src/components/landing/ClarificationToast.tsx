@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { Bot, X, Layers, ArrowLeft, Server, CheckCircle2 } from "lucide-react";
 import { usePackages } from "@/components/landing/PackagesContext";
@@ -95,30 +96,42 @@ export function ClarificationToast() {
             />
           </div>
 
-          {/* Luxury Header */}
-          <div className="bg-gradient-to-l from-[#320853] via-[#56138A] to-[#440D6E] text-white px-5 py-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <span className="w-8 h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-[#F5D47A]">
-                <Bot className="w-4 h-4" />
-              </span>
-              <div>
-                <p className="text-xs font-black text-white">
-                  عرض حصري من رواد الرقمية
-                </p>
-                <p className="text-[10px] text-[#F5D47A] font-bold">
-                  منتج «رقمنة» + استضافة Hostinger بإيميلك
-                </p>
-              </div>
-            </div>
+          {/* Visual Ad Banner (Generated with Nano Banana) */}
+          <div className="relative h-44 sm:h-48 w-full overflow-hidden bg-[#320853]">
+            <Image
+              src="/images/promo-raqmana-ad.jpg"
+              alt="عرض رواد الرقمية وشات بوت رقمنة"
+              fill
+              className="object-cover"
+              priority
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#1A052B]/90 via-[#320853]/35 to-transparent" />
 
+            {/* Close Button */}
             <button
               type="button"
               onClick={handleDismiss}
               aria-label="إغلاق الإعلان"
-              className="p-1 rounded-lg hover:bg-white/15 text-purple-100 transition-colors"
+              className="absolute top-3 left-3 p-1.5 rounded-full bg-black/35 hover:bg-black/55 text-white backdrop-blur-xs transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
+
+            {/* Top Brand Badge */}
+            <div className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#F5D47A] text-[#320853] text-[10px] font-black shadow-sm">
+              <Bot className="w-3.5 h-3.5" />
+              <span>عرض رواد الرقمية الحصري</span>
+            </div>
+
+            {/* Bottom Overlay Title */}
+            <div className="absolute bottom-3 right-4 left-4 text-white">
+              <p className="text-sm sm:text-base font-black leading-snug">
+                شات بوت «رقمنة» + استضافة Hostinger بإيميلك
+              </p>
+              <p className="text-[11px] text-[#F5D47A] font-bold mt-0.5">
+                شهر مجاناً لرقمنة • مواقع من {minWebsitePrice.toLocaleString("en-US")} ر.س • متاجر من {minStorePrice.toLocaleString("en-US")} ر.س
+              </p>
+            </div>
           </div>
 
           {/* Body */}
