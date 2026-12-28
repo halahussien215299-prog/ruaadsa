@@ -17,6 +17,7 @@ import {
   Upload,
   Stamp,
   X,
+  Copy,
 } from "lucide-react";
 
 interface ContractClause {
@@ -79,6 +80,7 @@ function ClientSignInner() {
   const [clientStampUrl, setClientStampUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [copiedIban, setCopiedIban] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -478,9 +480,23 @@ function ClientSignInner() {
               <p className="font-bold text-[#15101E]">
                 مؤسسة رواد الرقمية للدعاية والإعلان — البنك الأهلي السعودي
               </p>
-              <p className="font-mono font-black text-[#56138A]" dir="ltr">
-                SA7210000001400033305105
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-mono font-black text-[#56138A]" dir="ltr">
+                  SA7210000001400033305105
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText("SA7210000001400033305105");
+                    setCopiedIban(true);
+                    setTimeout(() => setCopiedIban(false), 2000);
+                  }}
+                  className="print:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F5EEFA] hover:bg-[#EBDCF7] text-[#56138A] text-[10px] font-bold transition-colors cursor-pointer"
+                >
+                  <Copy className="w-3 h-3" />
+                  <span>{copiedIban ? "تم نسخ الآيبان!" : "نسخ الآيبان"}</span>
+                </button>
+              </div>
               <p className="text-[11px] text-[#6B7280]">
                 هذا العقد ساري عند توقيع العميل أونلاين وبعد إتمام الدفع وإرسال الإيصال عبر الواتساب.
               </p>
@@ -515,7 +531,7 @@ function ClientSignInner() {
             {/* Second Party */}
             <div className="p-4 rounded-2xl border border-[#ECE8F2] bg-[#FAF9FC] flex flex-col items-center justify-between min-h-[160px]">
               <p className="font-black text-[#320853]">
-                الطرف الثاني: {contract.signerName || contract.clientName}
+                الطرف الثاني: السيد / {contract.signerName || contract.clientName}
               </p>
               {isSigned ? (
                 <div className="flex items-center justify-center gap-3 my-2">
