@@ -31,7 +31,8 @@ export function getDefaultSeedPackages(): PricingPackage[] {
 }
 
 /**
- * Ensure the Package collection has initial records if empty, then return packages.
+ * Ensure all default packages exist in MongoDB (including newly added categories like social)
+ * and repair any package whose features array became empty.
  * Falls back to siteConfig if MongoDB is unavailable.
  */
 export async function fetchPackagesFromDbOrFallback(options: {
@@ -40,20 +41,45 @@ export async function fetchPackagesFromDbOrFallback(options: {
   packages: PricingPackage[];
   fromDatabase: boolean;
 }> {
+  const defaults = getDefaultSeedPackages();
   const db = await connectToDatabase();
   if (!db) {
     return {
-      packages: getDefaultSeedPackages(),
+      packages: defaults,
       fromDatabase: false,
     };
   }
 
-  const count = await PackageModel.countDocuments();
-  if (count === 0) {
-    const defaults = getDefaultSeedPackages();
-    await PackageModel.insertMany(defaults, { ordered: false }).catch((err) => {
-      console.warn("Seed packages warning:", err?.message || err);
-    });
+  const existingIdsDocs = await PackageModel.find({})
+    .select("id features")
+    .lean();
+  const existingMap = new Map<string, any>(
+    existingIdsDocs.map((d: any) => [d.id, d])
+  );
+
+  // Seed any missing default packages (e.g. newly added socialPackages)
+  const missingDefaults = defaults.filter((d) => !existingMap.has(d.id));
+  if (missingDefaults.length > 0) {
+    await PackageModel.insertMany(missingDefaults, { ordered: false }).catch(
+      (err) => {
+        console.warn("Seed missing packages warning:", err?.message || err);
+      }
+    );
+  }
+
+  // Repair any package that accidentally has an empty features array
+  for (const def of defaults) {
+    const existing = existingMap.get(def.id);
+    if (
+      existing &&
+      (!Array.isArray(existing.features) || existing.features.length === 0) &&
+      def.features.length > 0
+    ) {
+      await PackageModel.updateOne(
+        { id: def.id },
+        { $set: { features: def.features } }
+      ).catch(() => {});
+    }
   }
 
   const filter = options.includeInactive ? {} : { isActive: { $ne: false } };
@@ -61,28 +87,38 @@ export async function fetchPackagesFromDbOrFallback(options: {
     .sort({ serviceType: 1, sortOrder: 1, price: 1 })
     .lean();
 
-  const normalized: PricingPackage[] = docs.map((doc: any) => ({
-    id: doc.id,
-    serviceType: doc.serviceType || "website",
-    name: doc.name,
-    badge: doc.badge || undefined,
-    isRecommended: Boolean(doc.isRecommended),
-    price: Number(doc.price),
-    originalPrice:
-      doc.originalPrice !== undefined && doc.originalPrice !== null
-        ? Number(doc.originalPrice)
-        : undefined,
-    currency: doc.currency || "ريال",
-    description: doc.description || "",
-    targetAudience: doc.targetAudience || "",
-    features: Array.isArray(doc.features) ? doc.features : [],
-    pagesCount: doc.pagesCount || "",
-    deliveryDays: doc.deliveryDays || "",
-    revisionRounds: doc.revisionRounds || "",
-    supportDuration: doc.supportDuration || "",
-    isActive: doc.isActive !== false,
-    sortOrder: Number(doc.sortOrder ?? 0),
-  }));
+  const defaultById = new Map(defaults.map((d) => [d.id, d]));
+
+  const normalized: PricingPackage[] = docs.map((doc: any) => {
+    const def = defaultById.get(doc.id);
+    const features =
+      Array.isArray(doc.features) && doc.features.length > 0
+        ? doc.features
+        : def?.features || [];
+
+    return {
+      id: doc.id,
+      serviceType: doc.serviceType || def?.serviceType || "website",
+      name: doc.name,
+      badge: doc.badge || undefined,
+      isRecommended: Boolean(doc.isRecommended),
+      price: Number(doc.price),
+      originalPrice:
+        doc.originalPrice !== undefined && doc.originalPrice !== null
+          ? Number(doc.originalPrice)
+          : undefined,
+      currency: doc.currency || "ريال",
+      description: doc.description || def?.description || "",
+      targetAudience: doc.targetAudience || def?.targetAudience || "",
+      features,
+      pagesCount: doc.pagesCount || def?.pagesCount || "",
+      deliveryDays: doc.deliveryDays || def?.deliveryDays || "",
+      revisionRounds: doc.revisionRounds || def?.revisionRounds || "",
+      supportDuration: doc.supportDuration || def?.supportDuration || "",
+      isActive: doc.isActive !== false,
+      sortOrder: Number(doc.sortOrder ?? 0),
+    };
+  });
 
   return {
     packages: normalized,

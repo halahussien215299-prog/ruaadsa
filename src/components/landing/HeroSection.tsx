@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   FolderKanban,
   Layers,
+  Megaphone,
 } from "lucide-react";
 
 export function HeroSection() {
@@ -110,6 +111,15 @@ export function HeroSection() {
           >
             <Layers className="w-5 h-5 text-[#56138A]" />
             <span>عرض الباقات</span>
+          </a>
+
+          {/* Social Media Packages Button */}
+          <a
+            href="#social-pricing"
+            className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl font-bold text-base text-[#966F13] bg-[#FAF2DC] hover:bg-[#F5E7BE] border border-[#E9D6A0] shadow-xs transition-all transform active:scale-[0.98]"
+          >
+            <Megaphone className="w-5 h-5 text-[#C99726]" />
+            <span>باقات السوشيال ميديا (-40%)</span>
           </a>
 
           {/* Portfolio Showcase Button */}
