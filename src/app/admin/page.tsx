@@ -35,6 +35,7 @@ import {
   FileText,
   Plus,
   X,
+  Smartphone,
 } from "lucide-react";
 
 interface LeadItem {
@@ -76,6 +77,34 @@ export default function AdminDashboardPage() {
   >("leads");
 
   const [addLeadOpen, setAddLeadOpen] = useState(false);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [installHint, setInstallHint] = useState("");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/admin/sw.js", { scope: "/admin" }).catch(() => {});
+    }
+    const handleBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+    return () => window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+  }, []);
+
+  const handleInstallAdminApp = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      setDeferredPrompt(null);
+      return;
+    }
+    setInstallHint(
+      "لتثبيت لوحة الإدارة كتطبيق: من قائمة المتصفح (⋮ في أندرويد أو مشاركة في آيفون) اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»."
+    );
+    setTimeout(() => setInstallHint(""), 8000);
+  };
   const [savingLead, setSavingLead] = useState(false);
   const [newLead, setNewLead] = useState({
     name: "",
@@ -407,6 +436,16 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={handleInstallAdminApp}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-[#320853] bg-[#FAF2DC] hover:bg-[#F5E7BE] border border-[#E9D6A0] transition-colors"
+              title="تثبيت لوحة التحكم كتطبيق على الجوال"
+            >
+              <Smartphone className="w-3.5 h-3.5 text-[#C99726]" />
+              <span className="hidden sm:inline">تثبيت كتطبيق</span>
+            </button>
+
             <Link
               href="/"
               target="_blank"
@@ -509,6 +548,11 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Flash Message */}
+        {installHint && (
+          <div className="print:hidden mb-4 p-3 rounded-xl bg-[#FAF2DC] border border-[#E9D6A0] text-[#684605] text-xs font-bold">
+            {installHint}
+          </div>
+        )}
         {actionMsg && (
           <div className="print:hidden mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
