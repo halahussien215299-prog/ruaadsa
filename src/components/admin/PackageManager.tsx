@@ -16,11 +16,12 @@ import {
   Save,
   Globe,
   ShoppingBag,
+  Megaphone,
 } from "lucide-react";
 
 interface PackageFormState {
   id?: string;
-  serviceType: "website" | "store";
+  serviceType: "website" | "store" | "social";
   name: string;
   badge: string;
   isRecommended: boolean;
@@ -97,7 +98,7 @@ export function PackageManager({ onNotify }: PackageManagerProps) {
     fetchPackages();
   }, [fetchPackages]);
 
-  const openCreateModal = (serviceType: "website" | "store" = "website") => {
+  const openCreateModal = (serviceType: "website" | "store" | "social" = "website") => {
     setIsEditing(false);
     setForm({
       ...emptyForm,
@@ -245,8 +246,9 @@ export function PackageManager({ onNotify }: PackageManagerProps) {
     }
   };
 
-  const websitePackages = packages.filter((p) => p.serviceType !== "store");
+  const websitePackages = packages.filter((p) => p.serviceType === "website" || !p.serviceType);
   const storePackages = packages.filter((p) => p.serviceType === "store");
+  const socialPackages = packages.filter((p) => p.serviceType === "social");
 
   const renderPackageCard = (pkg: PricingPackage) => {
     const isActive = pkg.isActive !== false;
@@ -404,6 +406,15 @@ export function PackageManager({ onNotify }: PackageManagerProps) {
             <Plus className="w-4 h-4" />
             <span>إضافة باقة متجر</span>
           </button>
+
+          <button
+            onClick={() => openCreateModal("social")}
+            disabled={!fromDatabase}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#C99726] hover:bg-[#B3841E] text-white text-xs font-bold shadow-xs disabled:opacity-50 transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>إضافة باقة سوشيال</span>
+          </button>
         </div>
       </div>
 
@@ -461,6 +472,25 @@ export function PackageManager({ onNotify }: PackageManagerProps) {
         )}
       </section>
 
+      {/* Social Media Packages */}
+      <section className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Megaphone className="w-4 h-4 text-[#C99726]" />
+          <h3 className="text-sm font-black text-[#15101E]">
+            باقات التسويق الرقمي والسوشيال ميديا ({socialPackages.length})
+          </h3>
+        </div>
+        {loading ? (
+          <div className="p-8 text-center text-xs text-gray-400 bg-white rounded-2xl border border-[#ECE8F2]">
+            جاري تحميل باقات السوشيال...
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {socialPackages.map(renderPackageCard)}
+          </div>
+        )}
+      </section>
+
       {/* Create / Edit Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
@@ -505,13 +535,14 @@ export function PackageManager({ onNotify }: PackageManagerProps) {
                     onChange={(e) =>
                       setForm({
                         ...form,
-                        serviceType: e.target.value as "website" | "store",
+                        serviceType: e.target.value as "website" | "store" | "social",
                       })
                     }
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-sm bg-white focus:outline-none focus:border-[#56138A]"
                   >
                     <option value="website">موقع إلكتروني تعريفي</option>
                     <option value="store">متجر إلكتروني</option>
+                    <option value="social">تسويق رقمي وسوشيال ميديا</option>
                   </select>
                 </div>
               </div>

@@ -13,7 +13,7 @@ export interface PricingPackage {
   deliveryDays: string;
   revisionRounds: string;
   supportDuration: string;
-  serviceType?: "website" | "store";
+  serviceType?: "website" | "store" | "social";
   isActive?: boolean;
   sortOrder?: number;
 }
@@ -57,6 +57,7 @@ export interface SiteConfig {
   };
   packages: PricingPackage[];
   storePackages: PricingPackage[];
+  socialPackages: PricingPackage[];
   faqs: {
     question: string;
     answer: string;
@@ -278,6 +279,88 @@ export const siteConfig: SiteConfig = {
     },
   ],
 
+  socialPackages: [
+    {
+      id: "social-trial",
+      name: "الباقة التجريبية",
+      badge: "خصم 40%",
+      price: 1500,
+      originalPrice: 2500,
+      currency: "ريال",
+      serviceType: "social",
+      description:
+        "باقة مثالية لتجربة إدارة حسابات التواصل وإطلاق حملتك الإعلانية الأولى باحترافية.",
+      targetAudience: "المشاريع والأنشطة الراغبة في بداية سريعة على السوشيال ميديا",
+      pagesCount: "15 قطعة محتوى + 15 ستوري",
+      deliveryDays: "شهر كامل (الحملة 5 أيام)",
+      revisionRounds: "تعديلات مرنة على التصاميم",
+      supportDuration: "متابعة وتقارير الحملة",
+      features: [
+        "12 بوست احترافي",
+        "فيديوهان (2 فيديو)",
+        "كاروسيل واحد",
+        "15 قطعة محتوى",
+        "15 ستوري",
+        "حملة إعلانية مدتها 5 أيام",
+        "اختيار منصة الحملة حسب طبيعة نشاطك وجمهورك",
+      ],
+    },
+    {
+      id: "social-silver",
+      name: "الباقة الفضية",
+      badge: "خصم 40%",
+      price: 3000,
+      originalPrice: 5000,
+      currency: "ريال",
+      serviceType: "social",
+      description:
+        "حزمة تسويقية متوازنة لنمو التفاعل والمبيعات مع تحسين محركات البحث.",
+      targetAudience: "الشركات والمتاجر الساعية لتوسيع انتشارها الرقمي",
+      pagesCount: "27 قطعة محتوى + 27 ستوري",
+      deliveryDays: "شهر كامل (الحملة 10 أيام)",
+      revisionRounds: "تعديلات مرنة على التصاميم",
+      supportDuration: "تقارير أداء وتحسين مستمر",
+      features: [
+        "20 بوست احترافي",
+        "4 فيديوهات",
+        "3 كاروسيل",
+        "27 قطعة محتوى",
+        "27 ستوري",
+        "حملة إعلانية مدتها 10 أيام",
+        "تحسين محركات البحث (SEO)",
+      ],
+    },
+    {
+      id: "social-gold",
+      name: "الباقة الذهبية",
+      badge: "الأشمل • خصم 40%",
+      isRecommended: true,
+      price: 6000,
+      originalPrice: 10000,
+      currency: "ريال",
+      serviceType: "social",
+      description:
+        "منظومة تسويق رقمي شاملة بالمحتوى والفيديوهات والحملات وتطوير الموقع ووكيل الذكاء الاصطناعي.",
+      targetAudience: "البراندات والشركات الباحثة عن أعلى عائد وأقوى حضور",
+      pagesCount: "46 قطعة محتوى + 46 ستوري",
+      deliveryDays: "من يوم 20 إلى يوم 10 من الشهر التالي",
+      revisionRounds: "أولوية وتعديلات مرنة",
+      supportDuration: "استشارة إدارية وتسويقية وقانونية هدية",
+      features: [
+        "30 بوست احترافي",
+        "8 فيديوهات",
+        "8 كاروسيل",
+        "46 قطعة محتوى",
+        "46 ستوري",
+        "حملة إعلانية مدتها 20 يوماً",
+        "تطوير الموقع الحالي",
+        "وكيل ذكاء اصطناعي",
+        "استشارة إدارية وتسويقية وقانونية هدية",
+        "ملاحظة: إنشاء موقع جديد بتكلفة منفصلة",
+      ],
+    },
+  ],
+
   faqs: [
     {
       question: "كم يستغرق استلام الموقع الإلكتروني؟",
@@ -329,7 +412,11 @@ export function getAllPackages(): PricingPackage[] {
     ...p,
     serviceType: "store" as const,
   }));
-  return [...websites, ...stores];
+  const socials = (siteConfig.socialPackages || []).map((p) => ({
+    ...p,
+    serviceType: "social" as const,
+  }));
+  return [...websites, ...stores, ...socials];
 }
 
 /**

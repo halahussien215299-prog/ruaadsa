@@ -9,6 +9,7 @@ import { FeaturesSection } from "@/components/landing/FeaturesSection";
 import { RaqmanaShowcaseSection } from "@/components/landing/RaqmanaShowcaseSection";
 import { PricingSection } from "@/components/landing/PricingSection";
 import { StorePricingSection } from "@/components/landing/StorePricingSection";
+import { SocialPricingSection } from "@/components/landing/SocialPricingSection";
 import { LeadFormSection } from "@/components/landing/LeadFormSection";
 import { FaqSection } from "@/components/landing/FaqSection";
 import { StickyMobileBar } from "@/components/landing/StickyMobileBar";
@@ -46,6 +47,9 @@ export default function SingleLandingPage() {
 
       {/* 5.1 The 3 E-Commerce Store Packages */}
       <StorePricingSection onSelectPackage={setSelectedPkg} />
+
+      {/* 5.2 Digital Marketing & Social Media Packages */}
+      <SocialPricingSection onSelectPackage={setSelectedPkg} />
 
       {/* 6. Fast, Low-Friction Lead Generation Form */}
       <LeadFormSection />

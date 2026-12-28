@@ -20,7 +20,14 @@ export function getDefaultSeedPackages(): PricingPackage[] {
     sortOrder: index + 1,
   }));
 
-  return [...websites, ...stores];
+  const socials = (siteConfig.socialPackages || []).map((p, index) => ({
+    ...p,
+    serviceType: "social" as const,
+    isActive: true,
+    sortOrder: index + 1,
+  }));
+
+  return [...websites, ...stores, ...socials];
 }
 
 /**

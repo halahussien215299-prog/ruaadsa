@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 
 export function LeadFormSection() {
-  const { websitePackages, storePackages, findPackageById } = usePackages();
+  const { websitePackages, storePackages, socialPackages, findPackageById } = usePackages();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [business, setBusiness] = useState("");
@@ -296,6 +296,15 @@ export function LeadFormSection() {
                         </option>
                       ))}
                     </optgroup>
+                    {socialPackages.length > 0 && (
+                      <optgroup label="📱 باقات التسويق الرقمي والسوشيال ميديا">
+                        {socialPackages.map((pkg) => (
+                          <option key={pkg.id} value={pkg.id}>
+                            {pkg.name} — {pkg.price.toLocaleString("ar-SA")} {pkg.currency}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
                   </select>
                 </div>
               </div>

@@ -7,7 +7,7 @@ export interface ILead extends Document {
   business?: string;
   packageId: string;
   packageName: string;
-  serviceType?: "website" | "store";
+  serviceType?: "website" | "store" | "social";
   price?: number;
   timeline: string;
   contactMethod: string;
@@ -57,7 +57,7 @@ const LeadSchema: Schema = new Schema(
     },
     serviceType: {
       type: String,
-      enum: ["website", "store"],
+      enum: ["website", "store", "social"],
       default: "website",
       index: true,
     },

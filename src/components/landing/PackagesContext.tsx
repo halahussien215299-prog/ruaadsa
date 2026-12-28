@@ -17,6 +17,7 @@ import {
 interface PackagesContextValue {
   websitePackages: PricingPackage[];
   storePackages: PricingPackage[];
+  socialPackages: PricingPackage[];
   allPackages: PricingPackage[];
   minWebsitePrice: number;
   minStorePrice: number;
@@ -34,12 +35,17 @@ const defaultStores = siteConfig.storePackages.map((p) => ({
   ...p,
   serviceType: "store" as const,
 }));
+const defaultSocials = (siteConfig.socialPackages || []).map((p) => ({
+  ...p,
+  serviceType: "social" as const,
+}));
 const defaultSiteContent = getDefaultSiteContent();
 
 const PackagesContext = createContext<PackagesContextValue>({
   websitePackages: defaultWebsites,
   storePackages: defaultStores,
-  allPackages: [...defaultWebsites, ...defaultStores],
+  socialPackages: defaultSocials,
+  allPackages: [...defaultWebsites, ...defaultStores, ...defaultSocials],
   minWebsitePrice: Math.min(...defaultWebsites.map((p) => p.price)),
   minStorePrice: Math.min(...defaultStores.map((p) => p.price)),
   siteContent: defaultSiteContent,
@@ -54,6 +60,8 @@ export function PackagesProvider({ children }: { children: React.ReactNode }) {
     useState<PricingPackage[]>(defaultWebsites);
   const [storePackages, setStorePackages] =
     useState<PricingPackage[]>(defaultStores);
+  const [socialPackages, setSocialPackages] =
+    useState<PricingPackage[]>(defaultSocials);
   const [siteContent, setSiteContent] =
     useState<DynamicSiteContent>(defaultSiteContent);
   const [loading, setLoading] = useState(false);
@@ -81,6 +89,12 @@ export function PackagesProvider({ children }: { children: React.ReactNode }) {
           ) {
             setStorePackages(data.storePackages);
           }
+          if (
+            Array.isArray(data.socialPackages) &&
+            data.socialPackages.length > 0
+          ) {
+            setSocialPackages(data.socialPackages);
+          }
         }
       }
 
@@ -102,8 +116,8 @@ export function PackagesProvider({ children }: { children: React.ReactNode }) {
   }, [refreshPackages]);
 
   const allPackages = useMemo(
-    () => [...websitePackages, ...storePackages],
-    [websitePackages, storePackages]
+    () => [...websitePackages, ...storePackages, ...socialPackages],
+    [websitePackages, storePackages, socialPackages]
   );
 
   const minWebsitePrice = useMemo(() => {
@@ -126,6 +140,7 @@ export function PackagesProvider({ children }: { children: React.ReactNode }) {
       value={{
         websitePackages,
         storePackages,
+        socialPackages,
         allPackages,
         minWebsitePrice,
         minStorePrice,

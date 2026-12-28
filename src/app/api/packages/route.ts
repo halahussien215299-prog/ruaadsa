@@ -8,8 +8,9 @@ export async function GET() {
       includeInactive: false,
     });
 
-    const websitePackages = packages.filter((p) => p.serviceType !== "store");
+    const websitePackages = packages.filter((p) => p.serviceType === "website" || !p.serviceType);
     const storePackages = packages.filter((p) => p.serviceType === "store");
+    const socialPackages = packages.filter((p) => p.serviceType === "social");
 
     return NextResponse.json(
       {
@@ -17,6 +18,7 @@ export async function GET() {
         fromDatabase,
         websitePackages,
         storePackages,
+        socialPackages,
       },
       {
         headers: {

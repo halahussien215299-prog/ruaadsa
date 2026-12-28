@@ -24,7 +24,7 @@ const packageCreateSchema = z.object({
     .max(60)
     .regex(/^[a-zA-Z0-9_-]+$/, "معرّف الباقة يجب أن يحتوي على أحرف إنجليزية وأرقام فقط")
     .optional(),
-  serviceType: z.enum(["website", "store"]).default("website"),
+  serviceType: z.enum(["website", "store", "social"]).default("website"),
   name: z.string().trim().min(2, "اسم الباقة مطلوب").max(100),
   badge: z.string().trim().max(100).optional().default(""),
   isRecommended: z.boolean().optional().default(false),

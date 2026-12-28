@@ -17,7 +17,7 @@ const leadSchema = z.object({
   business: z.string().trim().max(100).optional(),
   packageId: z.string().max(50),
   packageName: z.string().max(100),
-  serviceType: z.enum(["website", "store"]).optional(),
+  serviceType: z.enum(["website", "store", "social"]).optional(),
   price: z.number().optional(),
   timeline: z.string().max(50).default("فوراً"),
   contactMethod: z.string().max(50).default("واتساب"),
@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Resolve package metadata (price and service type) from DB first, then fallback to siteConfig
-    let dbPkg: { serviceType?: "website" | "store"; price?: number } | null = null;
+    let dbPkg: { serviceType?: "website" | "store" | "social"; price?: number } | null = null;
     try {
       const db = await connectToDatabase();
       if (db) {
@@ -99,10 +99,14 @@ export async function POST(req: NextRequest) {
     }
 
     const pkgInfo = dbPkg || getPackageById(validatedData.packageId);
-    const resolvedServiceType: "website" | "store" =
+    const resolvedServiceType: "website" | "store" | "social" =
       validatedData.serviceType ||
       pkgInfo?.serviceType ||
-      (validatedData.packageId.startsWith("store") ? "store" : "website");
+      (validatedData.packageId.startsWith("store")
+        ? "store"
+        : validatedData.packageId.startsWith("social")
+        ? "social"
+        : "website");
     const resolvedPrice: number =
       validatedData.price ?? pkgInfo?.price ?? 0;
 

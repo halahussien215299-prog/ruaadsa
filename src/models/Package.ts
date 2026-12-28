@@ -2,7 +2,7 @@ import mongoose, { Schema, Document, Model } from "mongoose";
 
 export interface IPackage extends Document {
   id: string;
-  serviceType: "website" | "store";
+  serviceType: "website" | "store" | "social";
   name: string;
   badge?: string;
   isRecommended: boolean;
@@ -33,7 +33,7 @@ const PackageSchema: Schema = new Schema(
     },
     serviceType: {
       type: String,
-      enum: ["website", "store"],
+      enum: ["website", "store", "social"],
       required: true,
       default: "website",
       index: true,

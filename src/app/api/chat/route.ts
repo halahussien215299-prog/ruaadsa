@@ -101,8 +101,9 @@ export async function POST(req: NextRequest) {
 
     // Load live packages so AI always quotes accurate current prices
     const { packages } = await fetchPackagesFromDbOrFallback({ includeInactive: false });
-    const websitePkgs = packages.filter((p) => p.serviceType !== "store");
+    const websitePkgs = packages.filter((p) => p.serviceType === "website" || !p.serviceType);
     const storePkgs = packages.filter((p) => p.serviceType === "store");
+    const socialPkgs = packages.filter((p) => p.serviceType === "social");
 
     const websiteSummary = websitePkgs
       .map(
@@ -115,6 +116,13 @@ export async function POST(req: NextRequest) {
       .map(
         (p) =>
           `- ${p.name}: ${p.price} ريال (${p.pagesCount || ""}، التسليم: ${p.deliveryDays || "4-10 أيام عمل"})`
+      )
+      .join("\n");
+
+    const socialSummary = socialPkgs
+      .map(
+        (p) =>
+          `- ${p.name}: ${p.price} ريال (بدلاً من ${p.originalPrice || ""} ريال - خصم 40%: ${p.pagesCount || ""})`
       )
       .join("\n");
 
@@ -138,6 +146,9 @@ ${websiteSummary}
 
 [باقات المتاجر الإلكترونية]
 ${storeSummary}
+
+[باقات التسويق الرقمي والسوشيال ميديا — خصم 40%]
+${socialSummary}
 
 القواعد والشروط المعتمدة:
 1. الدومين والاستضافة (Hostinger):

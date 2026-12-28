@@ -81,12 +81,22 @@ export default function AdminDashboardPage() {
     name: "",
     phone: "",
     business: "",
+    serviceType: "website" as "website" | "store" | "social",
     packageId: "business",
     status: "new",
     timeline: "فوراً",
     contactMethod: "واتساب",
     notes: "",
   });
+
+  const handleServiceTypeChange = (svc: "website" | "store" | "social") => {
+    const filtered = getAllPackages().filter((p) => p.serviceType === svc);
+    setNewLead({
+      ...newLead,
+      serviceType: svc,
+      packageId: filtered[0]?.id || "business",
+    });
+  };
 
   const handleCreateManualLead = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -105,6 +115,7 @@ export default function AdminDashboardPage() {
           name: "",
           phone: "",
           business: "",
+          serviceType: "website",
           packageId: "business",
           status: "new",
           timeline: "فوراً",
@@ -831,14 +842,20 @@ export default function AdminDashboardPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-bold mb-1">النشاط التجاري</label>
-                    <input
-                      type="text"
-                      placeholder="مثال: شركة مقاولات"
-                      value={newLead.business}
-                      onChange={(e) => setNewLead({ ...newLead, business: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-xs"
-                    />
+                    <label className="block text-xs font-bold mb-1">نوع الخدمة المطلوبة *</label>
+                    <select
+                      value={newLead.serviceType}
+                      onChange={(e) =>
+                        handleServiceTypeChange(
+                          e.target.value as "website" | "store" | "social"
+                        )
+                      }
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-xs font-bold bg-white"
+                    >
+                      <option value="website">موقع إلكتروني</option>
+                      <option value="store">متجر إلكتروني</option>
+                      <option value="social">تسويق وسوشيال ميديا</option>
+                    </select>
                   </div>
                   <div>
                     <label className="block text-xs font-bold mb-1">الباقة المطلوبة</label>
@@ -847,13 +864,26 @@ export default function AdminDashboardPage() {
                       onChange={(e) => setNewLead({ ...newLead, packageId: e.target.value })}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-xs bg-white"
                     >
-                      {getAllPackages().map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name} ({p.price.toLocaleString("en-US")} ر.س)
-                        </option>
-                      ))}
+                      {getAllPackages()
+                        .filter((p) => p.serviceType === newLead.serviceType)
+                        .map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name} ({p.price.toLocaleString("en-US")} ر.س)
+                          </option>
+                        ))}
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold mb-1">النشاط التجاري</label>
+                  <input
+                    type="text"
+                    placeholder="مثال: شركة مقاولات"
+                    value={newLead.business}
+                    onChange={(e) => setNewLead({ ...newLead, business: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-xs"
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

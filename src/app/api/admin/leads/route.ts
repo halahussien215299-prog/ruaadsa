@@ -209,6 +209,7 @@ const manualLeadSchema = z.object({
   phone: z.string().trim().min(7, "رقم الجوال مطلوب").max(25),
   business: z.string().trim().max(120).optional().default(""),
   packageId: z.string().trim().min(1).max(60),
+  serviceType: z.enum(["website", "store", "social"]).optional(),
   status: z
     .enum(["new", "contacted", "interested", "not_interested", "won", "closed"])
     .default("new"),
@@ -241,10 +242,15 @@ export async function POST(req: NextRequest) {
     const fallbackPkg = getPackageById(parsed.packageId);
     const pkgName = dbPkg?.name || fallbackPkg?.name || parsed.packageId;
     const pkgPrice = dbPkg?.price ?? fallbackPkg?.price ?? 0;
-    const serviceType: "website" | "store" =
-      (dbPkg?.serviceType as "website" | "store") ||
+    const serviceType: "website" | "store" | "social" =
+      parsed.serviceType ||
+      (dbPkg?.serviceType as "website" | "store" | "social") ||
       fallbackPkg?.serviceType ||
-      (parsed.packageId.startsWith("store") ? "store" : "website");
+      (parsed.packageId.startsWith("store")
+        ? "store"
+        : parsed.packageId.startsWith("social")
+        ? "social"
+        : "website");
 
     const reference = `RD-${Math.floor(100000 + Math.random() * 900000)}`;
     const created = await Lead.create({
