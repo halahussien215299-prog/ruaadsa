@@ -21,8 +21,8 @@ import {
 export function HeroSection() {
   const { minWebsitePrice } = usePackages();
   const valueProps = [
-    { icon: Globe, text: "دومين .com مجاناً لسنة" },
-    { icon: Server, text: "استضافة سريعة مشمولة" },
+    { icon: Globe, text: "دومين واستضافة حتى 3 سنوات" },
+    { icon: Server, text: "استضافة سحابية فائقة" },
     { icon: Smartphone, text: "متوافق 100% مع الجوال" },
     { icon: Sliders, text: "لوحة تحكم لإدارة المحتوى" },
   ];
@@ -63,7 +63,7 @@ export function HeroSection() {
         {/* Supporting Hook */}
         <p className="mt-5 text-base sm:text-lg md:text-xl text-[#4B5563] leading-relaxed max-w-2xl font-normal">
           خلّ نشاطك يظهر بصورة احترافية قدّام عملائك. موقع متوافق مع الجوال ،
-          مع دومين .com واستضافة لمدة سنة ولوحة تحكم لإدارة محتواك.
+          مع دومين .com واستضافة تبدأ من عامين حتى 3 سنوات ولوحة تحكم لإدارة محتواك.
         </p>
 
         {/* 4 Core Value Highlight Chips */}

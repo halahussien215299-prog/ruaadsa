@@ -143,7 +143,7 @@ export function VisualMockupSection() {
                       يبدأ من {minWebsitePrice.toLocaleString("en-US")} ر.س
                     </span>
                     <span className="px-3 py-1 rounded-md text-[10px] font-bold bg-[#DCFCE7] text-[#14532D] border border-emerald-200">
-                      دومين .com مجاناً
+                      دومين .com حتى 3 سنوات
                     </span>
                   </div>
                 </div>
@@ -215,7 +215,7 @@ export function VisualMockupSection() {
                 {/* Mobile Quick Service Checklist */}
                 <div className="mt-2.5 space-y-1">
                   <div className="p-1 rounded bg-[#FAF9FC] text-[7px] text-[#56138A] font-semibold">
-                    ✓ دومين .com مجاني سنة
+                    ✓ دومين .com مجاني حتى 3 سنوات
                   </div>
                   <div className="p-1 rounded bg-[#FCF8EE] text-[7px] text-[#966F13] font-semibold">
                     ✓ زر واتساب واتصال مباشر

@@ -23,6 +23,7 @@ export function LeadFormSection() {
   const [phone, setPhone] = useState("");
   const [business, setBusiness] = useState("");
   const [selectedPackage, setSelectedPackage] = useState("business");
+  const [domainType, setDomainType] = useState<"com" | "sa">("com");
   const [timeline, setTimeline] = useState("فوراً");
   const [contactMethod, setContactMethod] = useState("واتساب");
 
@@ -75,8 +76,14 @@ export function LeadFormSection() {
 
     try {
       const currentPkg = findPackageById(selectedPackage);
-      const resolvedPrice = currentPkg?.price || 0;
+      const basePrice = currentPkg?.price || 0;
+      const domainExtra = domainType === "sa" ? 200 : 0;
+      const resolvedPrice = basePrice + domainExtra;
       const resolvedServiceType = currentPkg?.serviceType || "website";
+      const domainNote =
+        domainType === "sa"
+          ? "الدومين المطلوب: سعودي .sa (+200 ريال، +3 أيام عمل)"
+          : "الدومين المطلوب: .com (مشمول في الباقة)";
 
       const response = await fetch("/api/leads", {
         method: "POST",
@@ -86,9 +93,13 @@ export function LeadFormSection() {
           phone: cleanPhone,
           business: business.trim(),
           packageId: selectedPackage,
-          packageName: getPackageName(selectedPackage),
+          packageName:
+            domainType === "sa"
+              ? `${getPackageName(selectedPackage)} + دومين .sa`
+              : getPackageName(selectedPackage),
           serviceType: resolvedServiceType,
           price: resolvedPrice,
+          notes: domainNote,
           timeline,
           contactMethod,
           idempotencyKey: idempotencyKeyRef.current,
@@ -129,11 +140,15 @@ export function LeadFormSection() {
   };
 
   const getDirectWhatsAppUrl = () => {
+    const pkgLabel =
+      domainType === "sa"
+        ? `${getPackageName(selectedPackage)} + دومين سعودي .sa (+200 ريال، +3 أيام عمل)`
+        : `${getPackageName(selectedPackage)} + دومين .com`;
     const text = siteConfig.whatsappMessages.formDirectSubmit({
       name: name || "عميل مهتم",
       phone: phone || "غير محدد",
       business: business || "غير محدد",
-      packageName: getPackageName(selectedPackage),
+      packageName: pkgLabel,
       timeline,
       contactMethod,
     });
@@ -284,6 +299,56 @@ export function LeadFormSection() {
                       ))}
                     </optgroup>
                   </select>
+                </div>
+              </div>
+
+              {/* Row 2.5: Domain Type Selection */}
+              <div>
+                <label className="block text-xs font-bold text-[#15101E] mb-1.5">
+                  نوع الدومين المطلوب
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setDomainType("com")}
+                    className={`py-2.5 px-3.5 rounded-xl text-xs font-bold transition-all border text-right flex items-center justify-between ${
+                      domainType === "com"
+                        ? "bg-[#56138A] text-white border-[#56138A] shadow-xs"
+                        : "bg-white text-[#4B5563] border-[#ECE8F2] hover:border-gray-300"
+                    }`}
+                  >
+                    <span>دومين عالمي (.com)</span>
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-md ${
+                        domainType === "com"
+                          ? "bg-white/20 text-white"
+                          : "bg-emerald-50 text-emerald-700"
+                      }`}
+                    >
+                      مشمول مجاناً
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setDomainType("sa")}
+                    className={`py-2.5 px-3.5 rounded-xl text-xs font-bold transition-all border text-right flex items-center justify-between ${
+                      domainType === "sa"
+                        ? "bg-[#56138A] text-white border-[#56138A] shadow-xs"
+                        : "bg-white text-[#4B5563] border-[#ECE8F2] hover:border-gray-300"
+                    }`}
+                  >
+                    <span>دومين سعودي (.sa)</span>
+                    <span
+                      className={`text-[10px] px-2 py-0.5 rounded-md ${
+                        domainType === "sa"
+                          ? "bg-[#F5D47A] text-[#320853]"
+                          : "bg-[#FAF2DC] text-[#966F13]"
+                      }`}
+                    >
+                      +200 ريال • +3 أيام عمل
+                    </span>
+                  </button>
                 </div>
               </div>
 

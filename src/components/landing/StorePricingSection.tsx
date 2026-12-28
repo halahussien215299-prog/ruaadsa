@@ -198,6 +198,22 @@ export function StorePricingSection({ onSelectPackage }: StorePricingSectionProp
           })}
         </div>
 
+        {/* Domain & .SA Notice for Stores */}
+        <div className="mt-8 p-4 sm:p-5 rounded-2xl bg-[#FCF8EE] border border-[#E9D6A0] space-y-2 text-xs text-[#875D0D]">
+          <div className="flex items-start gap-2.5">
+            <Info className="w-4 h-4 text-[#C99726] flex-shrink-0 mt-0.5" />
+            <span>
+              <strong>مدة الدومين والاستضافة للمتاجر:</strong> الباقة الأولى تشمل دومين <strong>.com</strong> واستضافة لمدة <strong>عامين</strong>، الباقة الثانية لمدة <strong>3 سنوات</strong>، والباقة الثالثة لمدة <strong>3 سنوات</strong> لدومين <strong>.com</strong> أو <strong>عامين</strong> لدومين <strong>.sa</strong>.
+            </span>
+          </div>
+          <div className="flex items-start gap-2.5 pt-2 border-t border-[#E9D6A0]/60">
+            <Sparkles className="w-4 h-4 text-[#C99726] flex-shrink-0 mt-0.5" />
+            <span>
+              <strong>الدومين السعودي (.SA):</strong> في حال اختيار دومين سعودي <strong>.sa</strong> تزيد التكلفة <strong>200 ريال</strong> وتزيد مدة التنفيذ <strong>3 أيام عمل</strong>.
+            </span>
+          </div>
+        </div>
+
         {/* Bottom Trust Guarantee */}
         <div className="mt-10 p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#4B5563]">
           <div className="flex items-center gap-2.5">

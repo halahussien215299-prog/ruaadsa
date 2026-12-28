@@ -199,11 +199,19 @@ export function PricingSection({ onSelectPackage }: PricingSectionProps) {
         </div>
 
         {/* Clear Terms Note */}
-        <div className="mt-10 p-4 rounded-2xl bg-white border border-[#ECE8F2] flex items-center gap-3 text-xs text-[#4B5563]">
-          <Info className="w-4 h-4 text-[#C99726] flex-shrink-0" />
-          <span>
-            <strong>ملاحظة هامة:</strong> الدومين (.com) والاستضافة السحابية متضمنان ومجانيان للسنة الأولى كاملة لكافة الباقات.
-          </span>
+        <div className="mt-10 p-4 sm:p-5 rounded-2xl bg-white border border-[#ECE8F2] space-y-2 text-xs text-[#4B5563] shadow-2xs">
+          <div className="flex items-start gap-3">
+            <Info className="w-4 h-4 text-[#C99726] flex-shrink-0 mt-0.5" />
+            <span>
+              <strong>مدة الدومين والاستضافة:</strong> الباقة الأولى تشمل دومين <code className="font-bold text-[#56138A]">.com</code> واستضافة لمدة <strong>عامين</strong>، الباقة الثانية لمدة <strong>3 سنوات</strong>، والباقة الثالثة لمدة <strong>3 سنوات</strong> لدومين <code className="font-bold text-[#56138A]">.com</code> أو <strong>عامين</strong> لدومين <code className="font-bold text-[#56138A]">.sa</code>.
+            </span>
+          </div>
+          <div className="flex items-start gap-3 pt-2 border-t border-[#F3F0F8]">
+            <Sparkles className="w-4 h-4 text-[#56138A] flex-shrink-0 mt-0.5" />
+            <span>
+              <strong>ملاحظة الدومين السعودي (.SA):</strong> في حال الرغبة بحجز دومين سعودي <code className="font-bold text-[#56138A]">.sa</code>، تزيد التكلفة <strong>200 ريال</strong> وتزيد مدة التنفيذ <strong>3 أيام عمل</strong>.
+            </span>
+          </div>
         </div>
       </div>
     </section>

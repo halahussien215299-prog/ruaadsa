@@ -251,7 +251,7 @@ export function PortfolioSection() {
                 هل تريد موقعاً بنفس هذه الجودة لنشاطك التجاري؟
               </p>
               <p className="text-xs text-[#6B7280]">
-                اختر باقتك الآن ابتداءً من {minWebsitePrice.toLocaleString("en-US")} ريال فقط مع دومين واستضافة لسنة كاملة.
+                اختر باقتك الآن ابتداءً من {minWebsitePrice.toLocaleString("en-US")} ريال فقط مع دومين واستضافة تبدأ من عامين حتى 3 سنوات.
               </p>
             </div>
           </div>
