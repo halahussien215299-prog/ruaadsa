@@ -32,12 +32,9 @@ interface ChatMessage {
 }
 
 const QUICK_PROMPTS = [
-  "كم أسعار تصميم المواقع؟",
-  "كم أسعار المتاجر الإلكترونية؟",
+  "أسعار المواقع والمتاجر",
   "تفاصيل شات بوت رقمنة",
-  "تكلفة الدومين السعودي .SA",
-  "كم مدة التنفيذ والتسليم؟",
-  "أبغى أطلب موقع الآن",
+  "مدة التنفيذ والدومين",
 ];
 
 function getTimeLabel(): string {
@@ -61,14 +58,8 @@ export function RaqmanaChatbot() {
     id: "welcome",
     sender: "bot",
     text:
-      `أهلاً وسهلاً بك في **رواد الرقمية**! 👋\n` +
-      `أنا **رقمنة** — المساعد الذكي التفاعلي (أحد المنتجات الرقمية لرواد الرقمية).\n\n` +
-      `كيف أقدر أساعدك اليوم؟ يمكنك اختيار سؤال سريع بالأسفل أو كتابة استفسارك مباشرة.`,
-    actions: [
-      { label: "باقات المواقع", type: "scroll", target: "pricing" },
-      { label: "باقات المتاجر", type: "scroll", target: "store-pricing" },
-      { label: "تواصل واتساب", type: "whatsapp", target: "whatsapp" },
-    ],
+      `أهلاً بك في **رواد الرقمية** 👋\n` +
+      `أنا **رقمنة**، مساعدك الذكي. كيف أقدر أساعدك اليوم؟`,
     time: timeLabel,
   });
 
@@ -469,19 +460,21 @@ export function RaqmanaChatbot() {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Quick Prompts */}
-          <div className="px-3 py-2 bg-white border-t border-[#ECE8F2] flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {QUICK_PROMPTS.map((prompt, idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => handleSend(prompt)}
-                className="flex-shrink-0 px-2.5 py-1 rounded-full bg-[#FAF9FC] hover:bg-[#F5EEFA] border border-[#ECE8F2] hover:border-[#D5CBE3] text-[10px] font-bold text-[#56138A] transition-colors"
-              >
-                {prompt}
-              </button>
-            ))}
-          </div>
+          {/* Quick Prompts (shown only before first user message, no scrollbar) */}
+          {messages.length === 1 && (
+            <div className="px-3.5 py-2 bg-[#FAF9FC] border-t border-[#ECE8F2] flex flex-wrap items-center gap-1.5">
+              {QUICK_PROMPTS.map((prompt, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => handleSend(prompt)}
+                  className="px-2.5 py-1 rounded-full bg-white hover:bg-[#F5EEFA] border border-[#ECE8F2] hover:border-[#D5CBE3] text-[10px] font-bold text-[#56138A] transition-colors cursor-pointer"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Input Bar */}
           <form
