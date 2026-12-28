@@ -253,9 +253,9 @@ export function RaqmanaChatbot() {
     };
   };
 
-  const handleSend = (textToSend?: string) => {
+  const handleSend = async (textToSend?: string) => {
     const content = (textToSend ?? input).trim();
-    if (!content) return;
+    if (!content || isTyping) return;
 
     const userMsg: ChatMessage = {
       id: `u_${Date.now()}`,
@@ -264,22 +264,52 @@ export function RaqmanaChatbot() {
       time: getTimeLabel(),
     };
 
-    setMessages((prev) => [...prev, userMsg]);
+    const nextHistory = [...messages, userMsg];
+    setMessages(nextHistory);
     if (!textToSend) setInput("");
     setIsTyping(true);
 
-    setTimeout(() => {
-      const reply = generateReply(content);
-      const botMsg: ChatMessage = {
-        id: `b_${Date.now()}`,
-        sender: "bot",
-        text: reply.text,
-        actions: reply.actions,
-        time: getTimeLabel(),
-      };
-      setMessages((prev) => [...prev, botMsg]);
-      setIsTyping(false);
-    }, 380);
+    try {
+      const apiMessages = nextHistory
+        .filter((m) => m.id !== "welcome")
+        .map((m) => ({
+          role: m.sender === "user" ? ("user" as const) : ("assistant" as const),
+          content: m.text,
+        }));
+
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: apiMessages }),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success && data.reply) {
+        const botMsg: ChatMessage = {
+          id: `b_${Date.now()}`,
+          sender: "bot",
+          text: data.reply,
+          actions: Array.isArray(data.actions) ? data.actions : undefined,
+          time: getTimeLabel(),
+        };
+        setMessages((prev) => [...prev, botMsg]);
+        setIsTyping(false);
+        return;
+      }
+    } catch {
+      // Fallback to local engine if network/API unavailable
+    }
+
+    const fallback = generateReply(content);
+    const botMsg: ChatMessage = {
+      id: `b_${Date.now()}`,
+      sender: "bot",
+      text: fallback.text,
+      actions: fallback.actions,
+      time: getTimeLabel(),
+    };
+    setMessages((prev) => [...prev, botMsg]);
+    setIsTyping(false);
   };
 
   const handleActionClick = (action: ChatAction) => {
