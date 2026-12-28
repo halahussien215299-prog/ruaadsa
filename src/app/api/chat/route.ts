@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/security";
+import { connectToDatabase } from "@/lib/mongodb";
+import { ChatSessionModel } from "@/models/ChatSession";
 import { fetchPackagesFromDbOrFallback } from "@/lib/packagesService";
 import { siteConfig } from "@/config/site";
 
 const chatRequestSchema = z.object({
+  sessionId: z.string().trim().max(100).optional(),
   messages: z
     .array(
       z.object({
@@ -260,6 +263,42 @@ ${storeSummary}
     }
 
     const actions = inferActions(lastUserMessage, replyText);
+
+    // Log conversation to MongoDB (non-blocking best-effort)
+    if (parsed.sessionId) {
+      try {
+        const db = await connectToDatabase();
+        if (db) {
+          const now = new Date();
+          const allToSave = [
+            ...recentMessages.map((m) => ({
+              role: m.role,
+              content: m.content,
+              timestamp: now,
+            })),
+            {
+              role: "assistant" as const,
+              content: replyText,
+              timestamp: now,
+            },
+          ];
+          await ChatSessionModel.findOneAndUpdate(
+            { sessionId: parsed.sessionId },
+            {
+              $set: {
+                messages: allToSave,
+                messageCount: allToSave.length,
+                lastMessageAt: now,
+                provider: groqKey ? "groq" : geminiKey ? "gemini" : "openai",
+              },
+            },
+            { upsert: true }
+          );
+        }
+      } catch (logErr) {
+        console.warn("Chat session log warning:", logErr);
+      }
+    }
 
     return NextResponse.json({
       success: true,

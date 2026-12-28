@@ -6,6 +6,9 @@ import Link from "next/link";
 import { siteConfig } from "@/config/site";
 import { PackageManager } from "@/components/admin/PackageManager";
 import { SiteContentManager } from "@/components/admin/SiteContentManager";
+import { ChatLogsManager } from "@/components/admin/ChatLogsManager";
+import { FinanceManager } from "@/components/admin/FinanceManager";
+import { ContractInvoiceManager } from "@/components/admin/ContractInvoiceManager";
 import {
   Users,
   Clock,
@@ -27,6 +30,9 @@ import {
   Lock,
   Layers,
   Sliders,
+  Bot,
+  Wallet,
+  FileText,
 } from "lucide-react";
 
 interface LeadItem {
@@ -63,7 +69,9 @@ export default function AdminDashboardPage() {
   const [actionMsg, setActionMsg] = useState("");
   const [fetchError, setFetchError] = useState("");
   const [dbConnected, setDbConnected] = useState<boolean | null>(null);
-  const [activeTab, setActiveTab] = useState<"leads" | "packages" | "content">("leads");
+  const [activeTab, setActiveTab] = useState<
+    "leads" | "packages" | "content" | "chat_logs" | "finance" | "contracts"
+  >("leads");
 
   // Check auth and fetch leads
   const fetchLeads = async () => {
@@ -305,7 +313,7 @@ export default function AdminDashboardPage() {
   return (
     <main className="min-h-screen bg-[#FAF9FC] text-[#15101E] selection:bg-[#56138A] selection:text-white pb-20">
       {/* Top Navbar */}
-      <header className="bg-white border-b border-[#ECE8F2] sticky top-0 z-30 shadow-xs">
+      <header className="print:hidden bg-white border-b border-[#ECE8F2] sticky top-0 z-30 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="relative w-10 h-10 flex-shrink-0">
@@ -374,9 +382,9 @@ export default function AdminDashboardPage() {
       </header>
 
       {/* Main Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 print:p-0 print:max-w-none">
         {/* Section Switcher Tabs */}
-        <div className="mb-5 flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-[#ECE8F2] w-fit shadow-xs">
+        <div className="print:hidden mb-5 flex flex-wrap items-center gap-2 bg-white p-1.5 rounded-2xl border border-[#ECE8F2] w-fit shadow-xs">
           <button
             onClick={() => setActiveTab("leads")}
             className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
@@ -410,11 +418,44 @@ export default function AdminDashboardPage() {
             <Sliders className="w-4 h-4" />
             <span>إعدادات الموقع والمحتوى</span>
           </button>
+          <button
+            onClick={() => setActiveTab("chat_logs")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeTab === "chat_logs"
+                ? "bg-[#56138A] text-white shadow-xs"
+                : "text-[#4B5563] hover:bg-[#FAF9FC]"
+            }`}
+          >
+            <Bot className="w-4 h-4" />
+            <span>محادثات رقمنة</span>
+          </button>
+          <button
+            onClick={() => setActiveTab("finance")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeTab === "finance"
+                ? "bg-[#56138A] text-white shadow-xs"
+                : "text-[#4B5563] hover:bg-[#FAF9FC]"
+            }`}
+          >
+            <Wallet className="w-4 h-4" />
+            <span>المحاسب المالي</span>
+          </button>
+          <button
+            onClick={() => setActiveTab("contracts")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+              activeTab === "contracts"
+                ? "bg-[#56138A] text-white shadow-xs"
+                : "text-[#4B5563] hover:bg-[#FAF9FC]"
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            <span>العقود والفواتير</span>
+          </button>
         </div>
 
         {/* Flash Message */}
         {actionMsg && (
-          <div className="mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+          <div className="print:hidden mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             <span>{actionMsg}</span>
           </div>
@@ -434,6 +475,18 @@ export default function AdminDashboardPage() {
               setTimeout(() => setActionMsg(""), 3500);
             }}
           />
+        ) : activeTab === "chat_logs" ? (
+          <ChatLogsManager />
+        ) : activeTab === "finance" ? (
+          <FinanceManager
+            leads={leads}
+            onNotify={(msg) => {
+              setActionMsg(msg);
+              setTimeout(() => setActionMsg(""), 3500);
+            }}
+          />
+        ) : activeTab === "contracts" ? (
+          <ContractInvoiceManager leads={leads} />
         ) : (
           <>
 

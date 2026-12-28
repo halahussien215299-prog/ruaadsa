@@ -53,6 +53,24 @@ export function RaqmanaChatbot() {
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const sessionIdRef = useRef<string>("");
+
+  useEffect(() => {
+    try {
+      const existing = sessionStorage.getItem("raqmana_session_id");
+      if (existing) {
+        sessionIdRef.current = existing;
+      } else {
+        const created = `rq_${Date.now().toString(36)}_${Math.random()
+          .toString(36)
+          .slice(2, 7)}`;
+        sessionStorage.setItem("raqmana_session_id", created);
+        sessionIdRef.current = created;
+      }
+    } catch {
+      sessionIdRef.current = `rq_${Date.now().toString(36)}`;
+    }
+  }, []);
 
   const createWelcomeMessage = (timeLabel = "الآن"): ChatMessage => ({
     id: "welcome",
@@ -280,7 +298,10 @@ export function RaqmanaChatbot() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: apiMessages }),
+        body: JSON.stringify({
+          sessionId: sessionIdRef.current,
+          messages: apiMessages,
+        }),
       });
 
       const data = await res.json();
