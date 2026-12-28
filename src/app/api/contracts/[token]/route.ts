@@ -12,7 +12,13 @@ const signSchema = z.object({
   signatureDataUrl: z
     .string()
     .startsWith("data:image/", "التوقيع غير صالح")
-    .max(500_000, "حجم صورة التوقيع كبير جداً"),
+    .max(600_000, "حجم صورة التوقيع كبير جداً"),
+  clientStampDataUrl: z
+    .string()
+    .startsWith("data:image/", "صورة الختم غير صالحة")
+    .max(600_000, "حجم صورة الختم كبير جداً")
+    .optional()
+    .or(z.literal("")),
 });
 
 export async function GET(
@@ -90,6 +96,9 @@ export async function POST(
     existing.status = "signed";
     existing.signerName = parsed.signerName;
     existing.signatureDataUrl = parsed.signatureDataUrl;
+    if (parsed.clientStampDataUrl) {
+      existing.clientStampDataUrl = parsed.clientStampDataUrl;
+    }
     existing.signedAt = new Date();
     existing.signerIp = clientIp;
     await existing.save();

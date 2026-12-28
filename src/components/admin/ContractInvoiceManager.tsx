@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
-import { siteConfig } from "@/config/site";
+import { siteConfig, getAllPackages, PricingPackage } from "@/config/site";
 import {
   FileText,
   Receipt,
@@ -13,6 +13,10 @@ import {
   MessageCircle,
   Trash2,
   ExternalLink,
+  Plus,
+  Upload,
+  Stamp,
+  X,
 } from "lucide-react";
 
 interface LeadOption {
@@ -21,13 +25,15 @@ interface LeadOption {
   name: string;
   phone: string;
   business?: string;
+  packageId?: string;
   packageName: string;
   price?: number;
   saleAmount?: number;
 }
 
-interface ContractInvoiceManagerProps {
-  leads?: LeadOption[];
+interface ContractClause {
+  title: string;
+  content: string;
 }
 
 interface SavedContractItem {
@@ -44,16 +50,78 @@ interface SavedContractItem {
   createdAt: string;
 }
 
+interface ContractInvoiceManagerProps {
+  leads?: LeadOption[];
+}
+
+function buildClausesForPackage(
+  pkg: PricingPackage | undefined,
+  packageName: string,
+  domainChoice: string,
+  deliveryDays: string,
+  totalAmount: number,
+  paidAmount: number,
+  remainingAmount: number
+): ContractClause[] {
+  const isStore = pkg?.serviceType === "store" || packageName.includes("متجر");
+  const isTier1 = pkg?.id === "launch" || pkg?.id === "store-catalog";
+  const hasRaqmana = !isTier1;
+  const hasHostingerOwned = isStore || !isTier1;
+
+  const scopeLines = [
+    `• الخدمة / الباقة المختارة: ${packageName}.`,
+    `• عدد الصفحات / النطاق: ${pkg?.pagesCount || "حسب الباقة المتفق عليها"}.`,
+    `• التصميم متجاوب 100% مع كافة الأجهزة (الجوال، التابلت، والكمبيوتر) مع ميزة تثبيت الموقع كتطبيق ويب سريع (PWA) على شاشة الجوال (آيفون وأندرويد) بدون الحاجة لمتاجر تطبيقات.`,
+    `• الدومين: ${domainChoice} (التجديد السنوي للدومين والاستضافة 500 ريال سنوياً بعد عامين من الاشتراك).`,
+    hasHostingerOwned
+      ? `• الاستضافة: حساب استضافة Hostinger خاص بالطرف الثاني وبإيميله الرسمي بالكامل، مع لوحة تحكم سهلة لإدارة المحتوى.`
+      : `• الاستضافة: استضافة سحابية سريعة وآمنة مشمولة لمدة عامين، مع لوحة تحكم سهلة لإدارة المحتوى.`,
+    hasRaqmana
+      ? `• ميزة إضافية: تركيب شات بوت «رقمنة» الاحترافي مجاناً لمدة شهر كامل، وبعد التجربة يكون الاشتراك السنوي اختيارياً بـ 500 ريال فقط في السنة.`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return [
+    {
+      title: "البند الأول: نطاق العمل والمواصفات الفنية",
+      content: `يلتزم الطرف الأول بتصميم وتطوير ${
+        isStore ? "المتجر الإلكتروني" : "الموقع الإلكتروني"
+      } للطرف الثاني وفق المواصفات التالية:\n${scopeLines}`,
+    },
+    {
+      title: "البند الثاني: مدة التنفيذ والتسليم",
+      content: `يلتزم الطرف الأول بتسليم المشروع جاهزاً خلال مدة (${deliveryDays}) من تاريخ اعتماد العقد واستلام الدفعة المقدمة وبيانات الهوية والمحتوى من الطرف الثاني. (في حال اختيار الدومين السعودي .sa تزيد المدة 3 أيام عمل لإجراءات التوثيق).`,
+    },
+    {
+      title: "البند الثالث: المقابل المالي وطريقة السداد",
+      content: `• إجمالي قيمة العقد: (${totalAmount.toLocaleString("en-US")}) ريال سعودي.\n• الدفعة المقدمة عند التعاقد: (${paidAmount.toLocaleString("en-US")}) ريال سعودي.\n• الدفعة النهائية عند التسليم والإطلاق: (${remainingAmount.toLocaleString("en-US")}) ريال سعودي.`,
+    },
+    {
+      title: "البند الرابع: التعديلات والدعم الفني",
+      content: `• يشمل العقد (${
+        pkg?.revisionRounds || "جولتين إلى 3 جولات من التعديلات"
+      }) خلال فترة التنفيذ.\n• يشمل (${
+        pkg?.supportDuration || "دعم فني لمدة 30 يوماً"
+      }) بعد التسليم لضمان استقرار التشغيل.`,
+    },
+    {
+      title: "البند الخامس: الملكية والسرية وأحكام عامة",
+      content: `• يلتزم الطرف الأول بالحفاظ على سرية كافة بيانات وملفات الطرف الثاني.\n• يمتلك الطرف الثاني كامل حقوق الموقع والمحتوى وحساباته المسجلة باسمه.\n• يخضع هذا العقد لأنظمة المملكة العربية السعودية.`,
+    },
+  ];
+}
+
 export function ContractInvoiceManager({
   leads = [],
 }: ContractInvoiceManagerProps) {
+  const allPackages = getAllPackages();
+  const defaultPkg = allPackages.find((p) => p.id === "business") || allPackages[0];
+
   const [docType, setDocType] = useState<"contract" | "invoice">("contract");
-  const [savedContracts, setSavedContracts] = useState<SavedContractItem[]>([]);
-  const [creatingLink, setCreatingLink] = useState(false);
-  const [generatedLink, setGeneratedLink] = useState("");
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [linkError, setLinkError] = useState("");
   const [selectedLeadId, setSelectedLeadId] = useState("");
+  const [selectedPkgId, setSelectedPkgId] = useState(defaultPkg?.id || "business");
   const [docNumber, setDocNumber] = useState(
     `RD-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`
   );
@@ -63,16 +131,81 @@ export function ContractInvoiceManager({
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
   const [clientBusiness, setClientBusiness] = useState("");
-  const [packageName, setPackageName] = useState("باقة الأعمال");
-  const [amount, setAmount] = useState("2100");
-  const [paidAmount, setPaidAmount] = useState("1050");
+  const [clientUnifiedNumber, setClientUnifiedNumber] = useState("");
+  const [clientIdNumber, setClientIdNumber] = useState("");
+  const [packageName, setPackageName] = useState(defaultPkg?.name || "باقة الأعمال");
+  const [amount, setAmount] = useState(String(defaultPkg?.price || 2100));
+  const [paidAmount, setPaidAmount] = useState(
+    String(Math.round((defaultPkg?.price || 2100) / 2))
+  );
   const [vatRate, setVatRate] = useState<"0" | "15">("0");
   const [domainChoice, setDomainChoice] = useState(".com (مشمول)");
-  const [deliveryDays, setDeliveryDays] = useState("3 - 5 أيام عمل");
-  const [salesRep, setSalesRep] = useState("");
-  const [extraTerms, setExtraTerms] = useState(
-    "يشمل العمل تركيب شات بوت «رقمنة» مجاناً لمدة شهر (في الباقة الثانية والثالثة)، وميزة تثبيت الموقع كتطبيق على الجوال (PWA)، واستضافة Hostinger بإيميل العميل وفق تفاصيل الباقة."
+  const [deliveryDays, setDeliveryDays] = useState(
+    defaultPkg?.deliveryDays || "3 - 5 أيام عمل"
   );
+  const [salesRep, setSalesRep] = useState("");
+  const [agencyStampUrl, setAgencyStampUrl] = useState("");
+
+  const [clauses, setClauses] = useState<ContractClause[]>(() =>
+    buildClausesForPackage(
+      defaultPkg,
+      defaultPkg?.name || "باقة الأعمال",
+      ".com (مشمول)",
+      defaultPkg?.deliveryDays || "3 - 5 أيام عمل",
+      defaultPkg?.price || 2100,
+      Math.round((defaultPkg?.price || 2100) / 2),
+      Math.round((defaultPkg?.price || 2100) / 2)
+    )
+  );
+  const [extraTerms, setExtraTerms] = useState("");
+
+  const [savedContracts, setSavedContracts] = useState<SavedContractItem[]>([]);
+  const [creatingLink, setCreatingLink] = useState(false);
+  const [generatedLink, setGeneratedLink] = useState("");
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [linkError, setLinkError] = useState("");
+
+  const baseAmount = Number(amount) || 0;
+  const vatAmount = vatRate === "15" ? Math.round(baseAmount * 0.15) : 0;
+  const totalAmount = baseAmount + vatAmount;
+  const paid = Number(paidAmount) || 0;
+  const remaining = Math.max(0, totalAmount - paid);
+
+  const regenerateClauses = (
+    pkgObj: PricingPackage | undefined,
+    pName: string,
+    dom: string,
+    days: string,
+    tot: number,
+    pPaid: number,
+    pRem: number
+  ) => {
+    setClauses(
+      buildClausesForPackage(pkgObj, pName, dom, days, tot, pPaid, pRem)
+    );
+  };
+
+  const handleSelectPackage = (pkgId: string) => {
+    setSelectedPkgId(pkgId);
+    const pkg = allPackages.find((p) => p.id === pkgId);
+    if (!pkg) return;
+    setPackageName(pkg.name);
+    setAmount(String(pkg.price));
+    const half = Math.round(pkg.price / 2);
+    setPaidAmount(String(half));
+    setDeliveryDays(pkg.deliveryDays || "3 - 5 أيام عمل");
+    const vat = vatRate === "15" ? Math.round(pkg.price * 0.15) : 0;
+    const tot = pkg.price + vat;
+    regenerateClauses(
+      pkg,
+      pkg.name,
+      domainChoice,
+      pkg.deliveryDays || "3 - 5 أيام عمل",
+      tot,
+      half,
+      Math.max(0, tot - half)
+    );
+  };
 
   const handleSelectLead = (id: string) => {
     setSelectedLeadId(id);
@@ -84,18 +217,37 @@ export function ContractInvoiceManager({
     setPackageName(found.packageName);
     const p = found.saleAmount || found.price || 1500;
     setAmount(String(p));
-    setPaidAmount(String(Math.round(p / 2)));
+    const half = Math.round(p / 2);
+    setPaidAmount(String(half));
     setDocNumber(found.reference || docNumber);
+
+    const matchedPkg =
+      allPackages.find((pk) => pk.id === found.packageId) ||
+      allPackages.find((pk) => found.packageName.includes(pk.name));
+    if (matchedPkg) setSelectedPkgId(matchedPkg.id);
+    const vat = vatRate === "15" ? Math.round(p * 0.15) : 0;
+    const tot = p + vat;
+    regenerateClauses(
+      matchedPkg,
+      found.packageName,
+      domainChoice,
+      matchedPkg?.deliveryDays || deliveryDays,
+      tot,
+      half,
+      Math.max(0, tot - half)
+    );
   };
 
-  const baseAmount = Number(amount) || 0;
-  const vatAmount = vatRate === "15" ? Math.round(baseAmount * 0.15) : 0;
-  const totalAmount = baseAmount + vatAmount;
-  const paid = Number(paidAmount) || 0;
-  const remaining = Math.max(0, totalAmount - paid);
-
-  const handlePrint = () => {
-    window.print();
+  const handleUploadAgencyStamp = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 450_000) {
+      setLinkError("حجم صورة الختم يجب أن يكون أقل من 450 كيلوبايت");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setAgencyStampUrl(String(reader.result || ""));
+    reader.readAsDataURL(file);
   };
 
   const fetchSavedContracts = useCallback(async () => {
@@ -135,6 +287,8 @@ export function ContractInvoiceManager({
           clientName: clientName.trim(),
           clientPhone: clientPhone.trim(),
           clientBusiness: clientBusiness.trim(),
+          clientUnifiedNumber: clientUnifiedNumber.trim(),
+          clientIdNumber: clientIdNumber.trim(),
           packageName,
           baseAmount,
           vatRate,
@@ -145,7 +299,9 @@ export function ContractInvoiceManager({
           domainChoice,
           deliveryDays,
           salesRep: salesRep.trim(),
+          clauses,
           extraTerms,
+          agencyStampDataUrl: agencyStampUrl,
         }),
       });
       const data = await res.json();
@@ -172,9 +328,10 @@ export function ContractInvoiceManager({
   const handleDeleteContract = async (id: string) => {
     if (!confirm("هل تريد حذف هذا العقد من السجل؟")) return;
     try {
-      const res = await fetch(`/api/admin/contracts?id=${encodeURIComponent(id)}`, {
-        method: "DELETE",
-      });
+      const res = await fetch(
+        `/api/admin/contracts?id=${encodeURIComponent(id)}`,
+        { method: "DELETE" }
+      );
       if (res.ok) await fetchSavedContracts();
     } catch {
       // ignore
@@ -183,32 +340,19 @@ export function ContractInvoiceManager({
 
   return (
     <div className="space-y-6">
-      {/* Controls & Editor (Hidden when printing) */}
+      {/* Controls & Editor */}
       <div className="print:hidden bg-white rounded-2xl border border-[#ECE8F2] p-5 space-y-5 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#ECE8F2]">
           <div>
             <h2 className="text-base sm:text-lg font-black text-[#15101E]">
-              إصدار العقود والفواتير للعملاء
+              إصدار العقود والفواتير الاحترافية
             </h2>
             <p className="text-xs text-[#6B7280] mt-0.5">
-              اختر عميلاً من الطلبات أو أدخل البيانات يدوياً، ثم اطبع المستند أو احفظه كـ PDF لإرساله للعميل.
+              اختر الباقة أو العميل، عدّل البنود بحرية، ارفع ختم المؤسسة، وأنشئ رابط توقيع إلكتروني للعميل.
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setDocType("invoice")}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold border ${
-                docType === "invoice"
-                  ? "bg-[#56138A] text-white border-[#56138A]"
-                  : "bg-[#FAF9FC] text-[#4B5563] border-[#ECE8F2]"
-              }`}
-            >
-              <Receipt className="w-4 h-4" />
-              <span>فاتورة رسمية</span>
-            </button>
-
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setDocType("contract")}
@@ -219,7 +363,20 @@ export function ContractInvoiceManager({
               }`}
             >
               <FileText className="w-4 h-4" />
-              <span>عقد اتفاق</span>
+              <span>عقد رسمي</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDocType("invoice")}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold border ${
+                docType === "invoice"
+                  ? "bg-[#56138A] text-white border-[#56138A]"
+                  : "bg-[#FAF9FC] text-[#4B5563] border-[#ECE8F2]"
+              }`}
+            >
+              <Receipt className="w-4 h-4" />
+              <span>فاتورة</span>
             </button>
 
             <button
@@ -236,11 +393,11 @@ export function ContractInvoiceManager({
 
             <button
               type="button"
-              onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm"
             >
               <Printer className="w-4 h-4" />
-              <span>طباعة / حفظ PDF</span>
+              <span>طباعة / PDF</span>
             </button>
           </div>
         </div>
@@ -282,60 +439,96 @@ export function ContractInvoiceManager({
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"
               >
                 <MessageCircle className="w-3.5 h-3.5" />
-                <span>إرسال للعميل واتساب</span>
+                <span>إرسال واتساب</span>
               </a>
             </div>
           </div>
         )}
 
-        {/* Auto-fill from Lead */}
-        {leads.length > 0 && (
+        {/* Quick Selectors: Lead + Package + Stamp */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-bold text-[#15101E] mb-1">
-              تعبئة تلقائية من طلبات العملاء (اختياري)
+            <label className="block text-[11px] font-bold mb-1">
+              تعبئة تلقائية من عميل
             </label>
             <select
               value={selectedLeadId}
               onChange={(e) => handleSelectLead(e.target.value)}
-              className="w-full sm:w-96 px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs bg-white"
+              className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs bg-white"
             >
-              <option value="">-- اختر عميلاً لتعبئة بياناته --</option>
+              <option value="">-- اختر عميلاً (اختياري) --</option>
               {leads.map((l) => (
                 <option key={l._id} value={l._id}>
-                  {l.name} — {l.packageName} ({l.phone})
+                  {l.name} — {l.packageName}
                 </option>
               ))}
             </select>
           </div>
-        )}
 
-        {/* Form Fields */}
+          <div>
+            <label className="block text-[11px] font-bold mb-1">
+              توليد البنود حسب الباقة
+            </label>
+            <select
+              value={selectedPkgId}
+              onChange={(e) => handleSelectPackage(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs bg-white"
+            >
+              {allPackages.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.price} ر.س)
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold mb-1">
+              ختم المؤسسة الرسمي (اختياري)
+            </label>
+            <div className="flex items-center gap-2">
+              <label className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#D5CBE3] bg-[#FAF9FC] hover:bg-[#F5EEFA] text-xs font-bold text-[#56138A] cursor-pointer">
+                <Upload className="w-3.5 h-3.5" />
+                <span>{agencyStampUrl ? "تغيير صورة الختم" : "رفع صورة الختم"}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleUploadAgencyStamp}
+                  className="hidden"
+                />
+              </label>
+              {agencyStampUrl && (
+                <button
+                  type="button"
+                  onClick={() => setAgencyStampUrl("")}
+                  className="p-2 text-red-500 hover:bg-red-50 rounded-xl border border-red-200"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Client & Financial Fields */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
-            <label className="block text-[11px] font-bold mb-1">رقم المستند</label>
+            <label className="block text-[11px] font-bold mb-1">اسم العميل / المخول *</label>
             <input
               type="text"
-              value={docNumber}
-              onChange={(e) => setDocNumber(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] font-bold mb-1">تاريخ الإصدار</label>
-            <input
-              type="date"
-              value={issueDate}
-              onChange={(e) => setIssueDate(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] font-bold mb-1">اسم العميل *</label>
-            <input
-              type="text"
-              placeholder="الاسم الكامل للعميل"
+              placeholder="مثال: أ. حاتم عبد المعز"
               value={clientName}
               onChange={(e) => setClientName(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold mb-1">اسم المؤسسة / الشركة</label>
+            <input
+              type="text"
+              placeholder="مثال: مؤسسة أفاق الغراء"
+              value={clientBusiness}
+              onChange={(e) => setClientBusiness(e.target.value)}
               className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
             />
           </div>
@@ -351,24 +544,25 @@ export function ContractInvoiceManager({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold mb-1">النشاط / الشركة</label>
-            <input
-              type="text"
-              placeholder="اسم المؤسسة أو النشاط"
-              value={clientBusiness}
-              onChange={(e) => setClientBusiness(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
-            />
+            <label className="block text-[11px] font-bold mb-1">الرقم الموحد / الهوية</label>
+            <div className="grid grid-cols-2 gap-1.5">
+              <input
+                type="text"
+                placeholder="الرقم الموحد"
+                value={clientUnifiedNumber}
+                onChange={(e) => setClientUnifiedNumber(e.target.value)}
+                className="px-2.5 py-2 rounded-xl border border-[#D5CBE3] text-[11px]"
+              />
+              <input
+                type="text"
+                placeholder="رقم الهوية"
+                value={clientIdNumber}
+                onChange={(e) => setClientIdNumber(e.target.value)}
+                className="px-2.5 py-2 rounded-xl border border-[#D5CBE3] text-[11px]"
+              />
+            </div>
           </div>
-          <div>
-            <label className="block text-[11px] font-bold mb-1">الباقة / الخدمة</label>
-            <input
-              type="text"
-              value={packageName}
-              onChange={(e) => setPackageName(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
-            />
-          </div>
+
           <div>
             <label className="block text-[11px] font-bold mb-1">المبلغ الأساسي (ريال)</label>
             <input
@@ -377,17 +571,6 @@ export function ContractInvoiceManager({
               onChange={(e) => setAmount(e.target.value)}
               className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
             />
-          </div>
-          <div>
-            <label className="block text-[11px] font-bold mb-1">الضريبة (VAT)</label>
-            <select
-              value={vatRate}
-              onChange={(e) => setVatRate(e.target.value as "0" | "15")}
-              className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs bg-white"
-            >
-              <option value="0">بدون ضريبة (0%)</option>
-              <option value="15">إضافة ضريبة 15%</option>
-            </select>
           </div>
           <div>
             <label className="block text-[11px] font-bold mb-1">الدفعة المقدمة (ريال)</label>
@@ -399,22 +582,15 @@ export function ContractInvoiceManager({
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold mb-1">الدومين</label>
-            <input
-              type="text"
-              value={domainChoice}
-              onChange={(e) => setDomainChoice(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] font-bold mb-1">مدة التنفيذ</label>
-            <input
-              type="text"
-              value={deliveryDays}
-              onChange={(e) => setDeliveryDays(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
-            />
+            <label className="block text-[11px] font-bold mb-1">الضريبة (VAT)</label>
+            <select
+              value={vatRate}
+              onChange={(e) => setVatRate(e.target.value as "0" | "15")}
+              className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs bg-white"
+            >
+              <option value="0">بدون ضريبة (0%)</option>
+              <option value="15">ضريبة 15%</option>
+            </select>
           </div>
           <div>
             <label className="block text-[11px] font-bold mb-1">مسؤولة المبيعات</label>
@@ -428,25 +604,97 @@ export function ContractInvoiceManager({
           </div>
         </div>
 
+        {/* Dynamic Clauses Editor */}
+        {docType === "contract" && (
+          <div className="pt-4 border-t border-[#ECE8F2] space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-black text-[#15101E]">
+                بنود العقد (يمكنك تعديل أي بند أو إضافة بند جديد)
+              </h3>
+              <button
+                type="button"
+                onClick={() =>
+                  setClauses([
+                    ...clauses,
+                    { title: `بند إضافي ${clauses.length + 1}`, content: "" },
+                  ])
+                }
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#F5EEFA] text-[#56138A] text-xs font-bold"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>إضافة بند جديد</span>
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {clauses.map((cl, idx) => (
+                <div
+                  key={idx}
+                  className="p-3.5 rounded-xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-2"
+                >
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={cl.title}
+                      onChange={(e) => {
+                        const next = [...clauses];
+                        next[idx] = { ...next[idx], title: e.target.value };
+                        setClauses(next);
+                      }}
+                      className="flex-1 px-3 py-1.5 rounded-lg border border-[#D5CBE3] text-xs font-black bg-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setClauses(clauses.filter((_, i) => i !== idx))
+                      }
+                      className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={cl.content}
+                    onChange={(e) => {
+                      const next = [...clauses];
+                      next[idx] = { ...next[idx], content: e.target.value };
+                      setClauses(next);
+                    }}
+                    className="w-full px-3 py-2 rounded-lg border border-[#D5CBE3] text-xs leading-relaxed bg-white"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div>
-          <label className="block text-[11px] font-bold mb-1">ملاحظات / بنود إضافية</label>
+          <label className="block text-[11px] font-bold mb-1">
+            ملاحظات إضافية (اختياري)
+          </label>
           <textarea
             rows={2}
             value={extraTerms}
             onChange={(e) => setExtraTerms(e.target.value)}
+            placeholder="أي ملاحظات أو اتفاقات خاصة بالعميل..."
             className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
           />
         </div>
       </div>
 
-      {/* Printable A4 Preview */}
+      {/* Printable A4 Document Preview */}
       <div
         id="printable-document"
         className="bg-white rounded-3xl border border-[#ECE8F2] p-8 sm:p-10 max-w-4xl mx-auto shadow-sm print:shadow-none print:border-0 print:p-4"
         dir="rtl"
       >
-        {/* Document Header */}
-        <div className="flex items-start justify-between pb-6 border-b-2 border-[#56138A]">
+        <p className="text-center text-xs font-bold text-[#320853] mb-3">
+          بسم الله الرحمن الرحيم
+        </p>
+
+        {/* Header */}
+        <div className="flex items-start justify-between pb-5 border-b-2 border-[#56138A]">
           <div className="flex items-center gap-3">
             <div className="relative w-14 h-14 flex-shrink-0">
               <Image
@@ -457,20 +705,20 @@ export function ContractInvoiceManager({
               />
             </div>
             <div>
-              <h1 className="text-lg font-black text-[#320853]">
-                {siteConfig.legalName}
+              <h1 className="text-base sm:text-lg font-black text-[#320853]">
+                مؤسسة رواد الرقمية للدعاية والإعلان
               </h1>
-              <p className="text-xs text-[#6B7280]">
-                {siteConfig.city} — {siteConfig.country}
+              <p className="text-[11px] text-[#4B5563] font-bold">
+                الرقم الموحد / س.ت: 7043026843
               </p>
-              <p className="text-[11px] text-[#6B7280]" dir="ltr">
-                {siteConfig.contact.phoneFormatted} | {siteConfig.contact.email}
+              <p className="text-[11px] text-[#6B7280]">
+                المدينة المنورة — شوران — حي النبلاء | info@ruaadalraqamia.com
               </p>
             </div>
           </div>
 
           <div className="text-left">
-            <span className="inline-block px-4 py-1.5 rounded-xl bg-[#56138A] text-white text-sm font-black">
+            <span className="inline-block px-4 py-1.5 rounded-xl bg-[#56138A] text-white text-xs sm:text-sm font-black">
               {docType === "invoice"
                 ? "فاتورة خدمات رقمية"
                 : "عقد تصميم وتطوير إلكتروني"}
@@ -482,44 +730,42 @@ export function ContractInvoiceManager({
           </div>
         </div>
 
-        {/* Client Details */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-6 border-b border-[#ECE8F2] text-xs">
-          <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-1.5">
-            <p className="font-black text-[#56138A] mb-1">بيانات العميل (الطرف الثاني):</p>
-            <p>
-              <strong>الاسم:</strong> {clientName || "............................"}
-            </p>
-            <p>
-              <strong>النشاط / الجهة:</strong>{" "}
-              {clientBusiness || "............................"}
-            </p>
-            <p>
-              <strong>الجوال:</strong>{" "}
-              <span dir="ltr">{clientPhone || "05xxxxxxxx"}</span>
-            </p>
+        {/* Parties */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-5 border-b border-[#ECE8F2] text-xs">
+          <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-1">
+            <p className="font-black text-[#56138A] mb-1">الطرف الأول (المصمم):</p>
+            <p><strong>الجهة:</strong> مؤسسة رواد الرقمية للدعاية والإعلان</p>
+            <p><strong>الممثل:</strong> السيد / فهد عيد الحربي</p>
+            <p><strong>الرقم الموحد:</strong> 7043026843</p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-1.5">
-            <p className="font-black text-[#56138A] mb-1">تفاصيل التنفيذ:</p>
-            <p>
-              <strong>الخدمة / الباقة:</strong> {packageName}
-            </p>
-            <p>
-              <strong>الدومين:</strong> {domainChoice}
-            </p>
-            <p>
-              <strong>مدة التنفيذ المتوقعة:</strong> {deliveryDays}
-            </p>
-            {salesRep && (
-              <p>
-                <strong>مسؤولة المبيعات:</strong> {salesRep}
-              </p>
-            )}
+          <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-1">
+            <p className="font-black text-[#56138A] mb-1">الطرف الثاني (العميل):</p>
+            <p><strong>الجهة / الاسم:</strong> {clientBusiness || clientName || "............................"}</p>
+            <p><strong>المخول بالتوقيع:</strong> {clientName || "............................"}</p>
+            <p><strong>الجوال:</strong> <span dir="ltr">{clientPhone || "05xxxxxxxx"}</span></p>
+            {clientUnifiedNumber && <p><strong>الرقم الموحد:</strong> {clientUnifiedNumber}</p>}
+            {clientIdNumber && <p><strong>رقم الهوية:</strong> {clientIdNumber}</p>}
           </div>
         </div>
 
+        {/* Clauses (in Contract Mode) */}
+        {docType === "contract" && clauses.length > 0 && (
+          <div className="py-5 space-y-3 border-b border-[#ECE8F2]">
+            {clauses.map((cl, idx) => (
+              <div
+                key={idx}
+                className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] text-xs leading-relaxed"
+              >
+                <p className="font-black text-[#320853] mb-1">{cl.title}</p>
+                <p className="text-[#374151] whitespace-pre-line">{cl.content}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
         {/* Financial Table */}
-        <div className="py-6">
+        <div className="py-5">
           <table className="w-full text-right text-xs border border-[#ECE8F2] rounded-xl overflow-hidden">
             <thead className="bg-[#F5EEFA] text-[#320853]">
               <tr>
@@ -551,7 +797,7 @@ export function ContractInvoiceManager({
                 </td>
               </tr>
               <tr>
-                <td className="p-3 text-emerald-700 font-bold">الدفعة المقدمة المدفوعة</td>
+                <td className="p-3 text-emerald-700 font-bold">الدفعة المقدمة</td>
                 <td className="p-3 text-left text-emerald-700 font-bold">
                   {paid.toLocaleString("en-US")} ر.س
                 </td>
@@ -566,44 +812,46 @@ export function ContractInvoiceManager({
           </table>
         </div>
 
-        {/* Terms / Contract Clauses */}
-        <div className="p-4 rounded-2xl bg-[#FCF8EE] border border-[#E9D6A0] text-xs text-[#684605] leading-relaxed space-y-1.5">
-          <p className="font-black">
-            {docType === "contract" ? "بنود وشروط الاتفاق:" : "ملاحظات وشروط الفاتورة:"}
-          </p>
-          <p>{extraTerms}</p>
-          <p>
-            • التجديد السنوي للدومين والاستضافة 500 ريال سنوياً بعد انتهاء العامين من الاشتراك.
-          </p>
-          {docType === "contract" && (
-            <p>
-              • يبدأ احتساب مدة التنفيذ فور استلام الدفعة المقدمة وبيانات الهوية والمحتوى من الطرف الثاني.
-            </p>
-          )}
-        </div>
-
-        {/* Signatures */}
-        <div className="grid grid-cols-2 gap-8 pt-10 text-xs text-center">
-          <div>
-            <p className="font-black text-[#320853] mb-8">
-              الطرف الأول: {siteConfig.legalName}
-            </p>
-            <div className="border-t border-dashed border-gray-300 pt-2 text-[#6B7280]">
-              الختم والتوقيع المعتمد
-            </div>
+        {extraTerms && (
+          <div className="p-4 rounded-2xl bg-[#FCF8EE] border border-[#E9D6A0] text-xs text-[#684605] leading-relaxed mb-6">
+            <p className="font-black mb-1">ملاحظات إضافية:</p>
+            <p className="whitespace-pre-line">{extraTerms}</p>
           </div>
-          <div>
-            <p className="font-black text-[#320853] mb-8">
+        )}
+
+        {/* Signatures & Stamp */}
+        <div className="grid grid-cols-2 gap-8 pt-6 text-xs text-center">
+          <div className="p-4 rounded-2xl border border-[#ECE8F2] bg-[#FAF9FC] flex flex-col items-center justify-between min-h-[150px]">
+            <p className="font-black text-[#320853]">
+              الطرف الأول: مؤسسة رواد الرقمية
+            </p>
+            {agencyStampUrl ? (
+              <img
+                src={agencyStampUrl}
+                alt="ختم رواد الرقمية"
+                className="h-24 mx-auto object-contain my-2"
+              />
+            ) : (
+              <div className="my-2 w-24 h-24 rounded-full border-2 border-dashed border-[#56138A]/50 flex flex-col items-center justify-center text-[9px] text-[#56138A] font-black p-2">
+                <Stamp className="w-4 h-4 mb-0.5" />
+                <span>رواد الرقمية</span>
+                <span>7043026843</span>
+              </div>
+            )}
+            <p className="text-[11px] text-[#4B5563] font-bold">أ. فهد عيد الحربي</p>
+          </div>
+
+          <div className="p-4 rounded-2xl border border-[#ECE8F2] bg-[#FAF9FC] flex flex-col items-center justify-between min-h-[150px]">
+            <p className="font-black text-[#320853]">
               الطرف الثاني: {clientName || "العميل"}
             </p>
-            <div className="border-t border-dashed border-gray-300 pt-2 text-[#6B7280]">
-              توقيع العميل بالموافقة
-            </div>
+            <p className="text-gray-400 my-8">التوقيع والختم</p>
+            <p className="text-[10px] text-[#6B7280]">التاريخ: {issueDate}</p>
           </div>
         </div>
       </div>
 
-      {/* Saved Contracts & Signing Status List */}
+      {/* Saved Contracts List */}
       {savedContracts.length > 0 && (
         <div className="print:hidden bg-white rounded-2xl border border-[#ECE8F2] overflow-hidden shadow-xs">
           <div className="px-5 py-3.5 border-b border-[#ECE8F2] bg-[#FAF9FC] text-xs font-black text-[#15101E]">

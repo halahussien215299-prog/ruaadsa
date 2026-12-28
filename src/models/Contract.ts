@@ -1,5 +1,10 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 
+export interface IContractClause {
+  title: string;
+  content: string;
+}
+
 export interface IContract extends Document {
   token: string;
   docType: "contract" | "invoice";
@@ -8,6 +13,9 @@ export interface IContract extends Document {
   clientName: string;
   clientPhone: string;
   clientBusiness?: string;
+  clientUnifiedNumber?: string;
+  clientIdNumber?: string;
+  clientCity?: string;
   packageName: string;
   baseAmount: number;
   vatRate: "0" | "15";
@@ -18,10 +26,13 @@ export interface IContract extends Document {
   domainChoice: string;
   deliveryDays: string;
   salesRep?: string;
+  clauses: IContractClause[];
   extraTerms: string;
+  agencyStampDataUrl?: string;
   status: "pending" | "signed";
   signerName?: string;
   signatureDataUrl?: string;
+  clientStampDataUrl?: string;
   signedAt?: Date;
   signerIp?: string;
   createdAt: Date;
@@ -46,6 +57,9 @@ const ContractSchema: Schema = new Schema(
     clientName: { type: String, required: true, trim: true },
     clientPhone: { type: String, default: "", trim: true },
     clientBusiness: { type: String, default: "", trim: true },
+    clientUnifiedNumber: { type: String, default: "", trim: true },
+    clientIdNumber: { type: String, default: "", trim: true },
+    clientCity: { type: String, default: "", trim: true },
     packageName: { type: String, required: true },
     baseAmount: { type: Number, required: true, min: 0 },
     vatRate: { type: String, enum: ["0", "15"], default: "0" },
@@ -56,7 +70,12 @@ const ContractSchema: Schema = new Schema(
     domainChoice: { type: String, default: ".com (مشمول)" },
     deliveryDays: { type: String, default: "3 - 5 أيام عمل" },
     salesRep: { type: String, default: "" },
+    clauses: {
+      type: [{ title: String, content: String }],
+      default: [],
+    },
     extraTerms: { type: String, default: "" },
+    agencyStampDataUrl: { type: String, default: "" },
     status: {
       type: String,
       enum: ["pending", "signed"],
@@ -65,6 +84,7 @@ const ContractSchema: Schema = new Schema(
     },
     signerName: { type: String, default: "" },
     signatureDataUrl: { type: String, default: "" },
+    clientStampDataUrl: { type: String, default: "" },
     signedAt: { type: Date },
     signerIp: { type: String, default: "" },
   },

@@ -21,6 +21,9 @@ const createContractSchema = z.object({
   clientName: z.string().trim().min(2, "اسم العميل مطلوب").max(120),
   clientPhone: z.string().trim().max(40).optional().default(""),
   clientBusiness: z.string().trim().max(150).optional().default(""),
+  clientUnifiedNumber: z.string().trim().max(60).optional().default(""),
+  clientIdNumber: z.string().trim().max(60).optional().default(""),
+  clientCity: z.string().trim().max(80).optional().default(""),
   packageName: z.string().trim().min(1).max(150),
   baseAmount: z.number().min(0),
   vatRate: z.enum(["0", "15"]).default("0"),
@@ -31,7 +34,17 @@ const createContractSchema = z.object({
   domainChoice: z.string().trim().max(100).optional().default(".com (مشمول)"),
   deliveryDays: z.string().trim().max(100).optional().default("3 - 5 أيام عمل"),
   salesRep: z.string().trim().max(100).optional().default(""),
+  clauses: z
+    .array(
+      z.object({
+        title: z.string().trim().max(200),
+        content: z.string().trim().max(2500),
+      })
+    )
+    .optional()
+    .default([]),
   extraTerms: z.string().trim().max(1500).optional().default(""),
+  agencyStampDataUrl: z.string().max(600_000).optional().default(""),
 });
 
 export async function GET(req: NextRequest) {

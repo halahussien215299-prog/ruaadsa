@@ -12,7 +12,15 @@ import {
   AlertCircle,
   Loader2,
   ShieldCheck,
+  Upload,
+  Stamp,
+  X,
 } from "lucide-react";
+
+interface ContractClause {
+  title: string;
+  content: string;
+}
 
 interface ContractData {
   token: string;
@@ -22,6 +30,9 @@ interface ContractData {
   clientName: string;
   clientPhone: string;
   clientBusiness?: string;
+  clientUnifiedNumber?: string;
+  clientIdNumber?: string;
+  clientCity?: string;
   packageName: string;
   baseAmount: number;
   vatRate: "0" | "15";
@@ -32,11 +43,23 @@ interface ContractData {
   domainChoice: string;
   deliveryDays: string;
   salesRep?: string;
+  clauses?: ContractClause[];
   extraTerms: string;
+  agencyStampDataUrl?: string;
   status: "pending" | "signed";
   signerName?: string;
   signatureDataUrl?: string;
+  clientStampDataUrl?: string;
   signedAt?: string;
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("Failed to read file"));
+    reader.readAsDataURL(file);
+  });
 }
 
 function ClientSignInner() {
@@ -48,7 +71,10 @@ function ClientSignInner() {
   const [error, setError] = useState("");
 
   const [signerName, setSignerName] = useState("");
+  const [signMode, setSignMode] = useState<"draw" | "upload">("draw");
   const [hasDrawn, setHasDrawn] = useState(false);
+  const [uploadedSigUrl, setUploadedSigUrl] = useState("");
+  const [clientStampUrl, setClientStampUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
 
@@ -141,6 +167,32 @@ function ClientSignInner() {
     setHasDrawn(false);
   };
 
+  const handleUploadSignature = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 450_000) {
+      setSubmitError("يرجى اختيار صورة توقيع بحجم أقل من 450 كيلوبايت.");
+      return;
+    }
+    const url = await readFileAsDataUrl(file);
+    setUploadedSigUrl(url);
+    setSubmitError("");
+  };
+
+  const handleUploadStamp = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 450_000) {
+      setSubmitError("يرجى اختيار صورة ختم بحجم أقل من 450 كيلوبايت.");
+      return;
+    }
+    const url = await readFileAsDataUrl(file);
+    setClientStampUrl(url);
+    setSubmitError("");
+  };
+
   const handleSubmitSignature = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError("");
@@ -149,20 +201,31 @@ function ClientSignInner() {
       setSubmitError("يرجى كتابة الاسم الكامل للموقّع.");
       return;
     }
-    if (!hasDrawn || !canvasRef.current) {
-      setSubmitError("يرجى رسم التوقيع داخل المربع المخصص.");
-      return;
+
+    let finalSignature = "";
+    if (signMode === "draw") {
+      if (!hasDrawn || !canvasRef.current) {
+        setSubmitError("يرجى رسم التوقيع داخل المربع أو اختيار رفع صورة من الجالري.");
+        return;
+      }
+      finalSignature = canvasRef.current.toDataURL("image/png");
+    } else {
+      if (!uploadedSigUrl) {
+        setSubmitError("يرجى رفع صورة التوقيع من الجالري.");
+        return;
+      }
+      finalSignature = uploadedSigUrl;
     }
 
     setSubmitting(true);
     try {
-      const signatureDataUrl = canvasRef.current.toDataURL("image/png");
       const res = await fetch(`/api/contracts/${encodeURIComponent(token)}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           signerName: signerName.trim(),
-          signatureDataUrl,
+          signatureDataUrl: finalSignature,
+          ...(clientStampUrl ? { clientStampDataUrl: clientStampUrl } : {}),
         }),
       });
       const data = await res.json();
@@ -238,8 +301,13 @@ function ClientSignInner() {
 
         {/* Printable Contract/Invoice Sheet */}
         <div className="bg-white rounded-3xl border border-[#ECE8F2] p-6 sm:p-10 shadow-sm print:shadow-none print:border-0 print:p-4">
+          {/* Bismillah */}
+          <p className="text-center text-xs font-bold text-[#320853] mb-3">
+            بسم الله الرحمن الرحيم
+          </p>
+
           {/* Header */}
-          <div className="flex items-start justify-between pb-6 border-b-2 border-[#56138A]">
+          <div className="flex items-start justify-between pb-5 border-b-2 border-[#56138A]">
             <div className="flex items-center gap-3">
               <div className="relative w-14 h-14 flex-shrink-0">
                 <Image
@@ -253,11 +321,11 @@ function ClientSignInner() {
                 <h1 className="text-base sm:text-lg font-black text-[#320853]">
                   {siteConfig.legalName}
                 </h1>
-                <p className="text-xs text-[#6B7280]">
-                  {siteConfig.city} — {siteConfig.country}
+                <p className="text-[11px] text-[#4B5563] font-bold">
+                  الرقم الموحد / س.ت: 7043026843
                 </p>
-                <p className="text-[11px] text-[#6B7280]" dir="ltr">
-                  {siteConfig.contact.phoneFormatted} | {siteConfig.contact.email}
+                <p className="text-[11px] text-[#6B7280]">
+                  المدينة المنورة — شوران — حي النبلاء
                 </p>
               </div>
             </div>
@@ -275,39 +343,52 @@ function ClientSignInner() {
             </div>
           </div>
 
-          {/* Client & Service Info */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-6 border-b border-[#ECE8F2] text-xs">
-            <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-1.5">
-              <p className="font-black text-[#56138A] mb-1">بيانات العميل (الطرف الثاني):</p>
-              <p><strong>الاسم:</strong> {contract.clientName}</p>
-              {contract.clientBusiness && (
-                <p><strong>النشاط / الجهة:</strong> {contract.clientBusiness}</p>
-              )}
-              {contract.clientPhone && (
-                <p>
-                  <strong>الجوال:</strong>{" "}
-                  <span dir="ltr">{contract.clientPhone}</span>
-                </p>
-              )}
+          {/* Parties Info */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-5 border-b border-[#ECE8F2] text-xs">
+            <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-1">
+              <p className="font-black text-[#56138A] mb-1">الطرف الأول (المصمم):</p>
+              <p><strong>الجهة:</strong> مؤسسة رواد الرقمية للدعاية والإعلان</p>
+              <p><strong>الممثل النظامي:</strong> أ. فهد عيد الحربي</p>
+              <p><strong>الرقم الموحد:</strong> 7043026843</p>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-1.5">
-              <p className="font-black text-[#56138A] mb-1">تفاصيل التنفيذ:</p>
-              <p><strong>الخدمة / الباقة:</strong> {contract.packageName}</p>
-              <p><strong>الدومين:</strong> {contract.domainChoice}</p>
-              <p><strong>مدة التنفيذ المتوقعة:</strong> {contract.deliveryDays}</p>
-              {contract.salesRep && (
-                <p><strong>مسؤولة المبيعات:</strong> {contract.salesRep}</p>
+            <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-1">
+              <p className="font-black text-[#56138A] mb-1">الطرف الثاني (العميل):</p>
+              <p><strong>الاسم / الجهة:</strong> {contract.clientBusiness || contract.clientName}</p>
+              <p><strong>المخول بالتوقيع:</strong> {contract.clientName}</p>
+              {contract.clientPhone && (
+                <p><strong>الجوال:</strong> <span dir="ltr">{contract.clientPhone}</span></p>
+              )}
+              {contract.clientUnifiedNumber && (
+                <p><strong>الرقم الموحد:</strong> {contract.clientUnifiedNumber}</p>
+              )}
+              {contract.clientIdNumber && (
+                <p><strong>رقم الهوية:</strong> {contract.clientIdNumber}</p>
               )}
             </div>
           </div>
 
+          {/* Contract Clauses */}
+          {Array.isArray(contract.clauses) && contract.clauses.length > 0 && (
+            <div className="py-5 space-y-3 border-b border-[#ECE8F2]">
+              {contract.clauses.map((clause, idx) => (
+                <div
+                  key={idx}
+                  className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] text-xs leading-relaxed"
+                >
+                  <p className="font-black text-[#320853] mb-1.5">{clause.title}</p>
+                  <p className="text-[#374151] whitespace-pre-line">{clause.content}</p>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Financial Table */}
-          <div className="py-6">
+          <div className="py-5">
             <table className="w-full text-right text-xs border border-[#ECE8F2] rounded-xl overflow-hidden">
               <thead className="bg-[#F5EEFA] text-[#320853]">
                 <tr>
-                  <th className="p-3 font-black">البند / الوصف</th>
+                  <th className="p-3 font-black">البند / الباقة</th>
                   <th className="p-3 font-black text-left">المبلغ</th>
                 </tr>
               </thead>
@@ -350,69 +431,108 @@ function ClientSignInner() {
             </table>
           </div>
 
-          {/* Terms */}
-          <div className="p-4 rounded-2xl bg-[#FCF8EE] border border-[#E9D6A0] text-xs text-[#684605] leading-relaxed space-y-1.5">
-            <p className="font-black">بنود وشروط الاتفاق:</p>
-            <p>{contract.extraTerms}</p>
-            <p>• التجديد السنوي للدومين والاستضافة 500 ريال سنوياً بعد انتهاء العامين من الاشتراك.</p>
-            <p>• يبدأ احتساب مدة التنفيذ فور استلام الدفعة المقدمة وبيانات الهوية والمحتوى من الطرف الثاني.</p>
-          </div>
+          {contract.extraTerms && (
+            <div className="p-4 rounded-2xl bg-[#FCF8EE] border border-[#E9D6A0] text-xs text-[#684605] leading-relaxed mb-6">
+              <p className="font-black mb-1">ملاحظات وشروط إضافية:</p>
+              <p className="whitespace-pre-line">{contract.extraTerms}</p>
+            </div>
+          )}
 
-          {/* Signatures Section */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-8 text-xs text-center">
-            <div className="p-4 rounded-2xl border border-[#ECE8F2] bg-[#FAF9FC]">
-              <p className="font-black text-[#320853] mb-3">
+          {/* Signatures & Stamps Section */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-4 text-xs text-center">
+            {/* First Party */}
+            <div className="p-4 rounded-2xl border border-[#ECE8F2] bg-[#FAF9FC] flex flex-col items-center justify-between min-h-[160px]">
+              <p className="font-black text-[#320853]">
                 الطرف الأول: {siteConfig.legalName}
               </p>
-              <p className="text-emerald-700 font-bold text-[11px] py-6">
-                معتمد ومختوم إلكترونياً
+              {contract.agencyStampDataUrl ? (
+                <img
+                  src={contract.agencyStampDataUrl}
+                  alt="ختم رواد الرقمية"
+                  className="h-24 mx-auto object-contain my-2"
+                />
+              ) : (
+                <div className="my-3 w-24 h-24 rounded-full border-2 border-dashed border-[#56138A]/50 flex flex-col items-center justify-center text-[9px] text-[#56138A] font-black p-2">
+                  <span>مؤسسة رواد الرقمية</span>
+                  <span>س.ت: 7043026843</span>
+                  <span className="text-emerald-700 mt-0.5">معتمد إلكترونياً</span>
+                </div>
+              )}
+              <p className="text-[11px] text-[#4B5563] font-bold">
+                أ. فهد عيد الحربي
               </p>
             </div>
 
-            <div className="p-4 rounded-2xl border border-[#ECE8F2] bg-[#FAF9FC]">
-              <p className="font-black text-[#320853] mb-3">
+            {/* Second Party */}
+            <div className="p-4 rounded-2xl border border-[#ECE8F2] bg-[#FAF9FC] flex flex-col items-center justify-between min-h-[160px]">
+              <p className="font-black text-[#320853]">
                 الطرف الثاني: {contract.signerName || contract.clientName}
               </p>
-              {isSigned && contract.signatureDataUrl ? (
-                <div className="space-y-1">
-                  <img
-                    src={contract.signatureDataUrl}
-                    alt="توقيع العميل"
-                    className="h-20 mx-auto object-contain"
-                  />
-                  <p className="text-[10px] text-emerald-700 font-bold">
-                    تم التوقيع بتاريخ:{" "}
-                    {contract.signedAt
-                      ? new Date(contract.signedAt).toLocaleString("ar-SA")
-                      : ""}
-                  </p>
+              {isSigned ? (
+                <div className="flex items-center justify-center gap-3 my-2">
+                  {contract.signatureDataUrl && (
+                    <img
+                      src={contract.signatureDataUrl}
+                      alt="توقيع العميل"
+                      className="h-20 object-contain"
+                    />
+                  )}
+                  {contract.clientStampDataUrl && (
+                    <img
+                      src={contract.clientStampDataUrl}
+                      alt="ختم العميل"
+                      className="h-20 object-contain"
+                    />
+                  )}
                 </div>
               ) : (
-                <p className="text-gray-400 py-6">بانتظار التوقيع</p>
+                <p className="text-gray-400 my-8">بانتظار التوقيع والختم</p>
               )}
+              <p className="text-[10px] text-emerald-700 font-bold">
+                {isSigned && contract.signedAt
+                  ? `تم التوقيع: ${new Date(contract.signedAt).toLocaleString("ar-SA")}`
+                  : "التوقيع الإلكتروني"}
+              </p>
             </div>
           </div>
         </div>
 
-        {/* Interactive Signature Pad (Shown only when pending) */}
+        {/* Interactive Signature + Gallery Upload Pad (Shown only when pending) */}
         {!isSigned && (
           <form
             onSubmit={handleSubmitSignature}
             className="print:hidden bg-white rounded-3xl border-2 border-[#56138A]/30 p-6 sm:p-8 shadow-md space-y-5"
           >
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-black text-[#15101E] flex items-center gap-2">
                 <PenTool className="w-5 h-5 text-[#56138A]" />
-                <span>التوقيع الإلكتروني واعتماد العقد</span>
+                <span>التوقيع والختم الإلكتروني</span>
               </h2>
-              <button
-                type="button"
-                onClick={clearCanvas}
-                className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-[#56138A]"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>مسح التوقيع</span>
-              </button>
+
+              <div className="flex items-center gap-1.5 bg-[#FAF9FC] p-1 rounded-xl border border-[#ECE8F2]">
+                <button
+                  type="button"
+                  onClick={() => setSignMode("draw")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
+                    signMode === "draw"
+                      ? "bg-[#56138A] text-white"
+                      : "text-[#4B5563]"
+                  }`}
+                >
+                  رسم التوقيع يدوياً
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSignMode("upload")}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
+                    signMode === "upload"
+                      ? "bg-[#56138A] text-white"
+                      : "text-[#4B5563]"
+                  }`}
+                >
+                  رفع توقيع من الجالري
+                </button>
+              </div>
             </div>
 
             {submitError && (
@@ -435,24 +555,106 @@ function ClientSignInner() {
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-[#15101E] mb-1.5">
-                ارسم توقيعك داخل المربع (بالماوس أو الإصبع) *
+            {signMode === "draw" ? (
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-bold text-[#15101E]">
+                    ارسم توقيعك داخل المربع (بالماوس أو الإصبع) *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={clearCanvas}
+                    className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-[#56138A]"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>مسح</span>
+                  </button>
+                </div>
+                <div className="rounded-2xl border-2 border-dashed border-[#D5CBE3] bg-[#FAF9FC] overflow-hidden touch-none">
+                  <canvas
+                    ref={canvasRef}
+                    width={700}
+                    height={200}
+                    onMouseDown={startDraw}
+                    onMouseMove={draw}
+                    onMouseUp={stopDraw}
+                    onMouseLeave={stopDraw}
+                    onTouchStart={startDraw}
+                    onTouchMove={draw}
+                    onTouchEnd={stopDraw}
+                    className="w-full h-44 cursor-crosshair block"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs font-bold text-[#15101E] mb-1.5">
+                  اختر صورة التوقيع من الجالري *
+                </label>
+                <label className="flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 border-dashed border-[#D5CBE3] bg-[#FAF9FC] hover:bg-[#F5EEFA]/50 cursor-pointer">
+                  <Upload className="w-6 h-6 text-[#56138A]" />
+                  <span className="text-xs font-bold text-[#56138A]">
+                    اضغط لاختيار صورة التوقيع (PNG / JPG)
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleUploadSignature}
+                    className="hidden"
+                  />
+                </label>
+                {uploadedSigUrl && (
+                  <div className="mt-3 p-3 rounded-xl bg-[#FAF9FC] border border-[#ECE8F2] flex items-center justify-between">
+                    <img
+                      src={uploadedSigUrl}
+                      alt="معاينة التوقيع"
+                      className="h-16 object-contain"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setUploadedSigUrl("")}
+                      className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Optional Client Stamp Upload from Gallery */}
+            <div className="pt-2 border-t border-[#ECE8F2]">
+              <label className="block text-xs font-bold text-[#15101E] mb-1.5 flex items-center gap-1.5">
+                <Stamp className="w-4 h-4 text-[#C99726]" />
+                <span>إضافة ختم المؤسسة / الشركة من الجالري (اختياري)</span>
               </label>
-              <div className="rounded-2xl border-2 border-dashed border-[#D5CBE3] bg-[#FAF9FC] overflow-hidden touch-none">
-                <canvas
-                  ref={canvasRef}
-                  width={700}
-                  height={200}
-                  onMouseDown={startDraw}
-                  onMouseMove={draw}
-                  onMouseUp={stopDraw}
-                  onMouseLeave={stopDraw}
-                  onTouchStart={startDraw}
-                  onTouchMove={draw}
-                  onTouchEnd={stopDraw}
-                  className="w-full h-44 cursor-crosshair block"
-                />
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#D5CBE3] bg-[#FAF9FC] hover:bg-[#F5EEFA] text-xs font-bold text-[#56138A] cursor-pointer">
+                  <Upload className="w-4 h-4" />
+                  <span>رفع صورة الختم</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleUploadStamp}
+                    className="hidden"
+                  />
+                </label>
+                {clientStampUrl && (
+                  <div className="flex items-center gap-2 p-2 rounded-xl border border-[#ECE8F2] bg-white">
+                    <img
+                      src={clientStampUrl}
+                      alt="معاينة الختم"
+                      className="h-12 object-contain"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setClientStampUrl("")}
+                      className="p-1 text-red-500 hover:bg-red-50 rounded"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 

@@ -1,16 +1,20 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
   TrendingUp,
   TrendingDown,
   Wallet,
   Plus,
+  Minus,
   Trash2,
   RefreshCw,
   Download,
   AlertCircle,
   CheckCircle2,
+  Percent,
+  X,
+  Search,
 } from "lucide-react";
 
 interface TransactionItem {
@@ -65,17 +69,17 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
     netProfit: 0,
     count: 0,
   });
-  const [typeFilter, setTypeFilter] = useState<"all" | "income" | "expense">(
-    "all"
-  );
+  const [typeFilter, setTypeFilter] = useState<"all" | "income" | "expense">("all");
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({
     type: "income" as "income" | "expense",
     title: "",
-    category: "مبيعات مواقع",
+    category: INCOME_CATEGORIES[0],
     amount: "",
     clientName: "",
     reference: "",
@@ -97,7 +101,7 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
         setTransactions(data.transactions || []);
         if (data.summary) setSummary(data.summary);
       } else {
-        setError(data.message || "تعذر تحميل السجل المالي");
+        setError(data.message || "تعذر تحميل النظام المحاسبي");
       }
     } catch {
       setError("خطأ في الاتصال بالخادم");
@@ -110,11 +114,25 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
     fetchFinance();
   }, [fetchFinance]);
 
+  const openModal = (type: "income" | "expense") => {
+    setForm({
+      type,
+      title: "",
+      category: type === "income" ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0],
+      amount: "",
+      clientName: "",
+      reference: "",
+      date: new Date().toISOString().slice(0, 10),
+      notes: "",
+    });
+    setModalOpen(true);
+  };
+
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     const numericAmount = Number(form.amount);
     if (!form.title.trim() || isNaN(numericAmount) || numericAmount <= 0) {
-      setError("يرجى إدخال الوصف والمبلغ بشكل صحيح");
+      setError("يرجى إدخال البيان والمبلغ بشكل صحيح");
       return;
     }
 
@@ -124,26 +142,17 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
       const res = await fetch("/api/admin/finance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          amount: numericAmount,
-        }),
+        body: JSON.stringify({ ...form, amount: numericAmount }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setForm({
-          type: form.type,
-          title: "",
-          category:
-            form.type === "income" ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0],
-          amount: "",
-          clientName: "",
-          reference: "",
-          date: new Date().toISOString().slice(0, 10),
-          notes: "",
-        });
+        setModalOpen(false);
         await fetchFinance();
-        onNotify?.("تمت إضافة العملية المالية بنجاح");
+        onNotify?.(
+          form.type === "income"
+            ? "تم تسجيل الوارد بنجاح"
+            : "تم تسجيل الصادر بنجاح"
+        );
       } else {
         setError(data.message || "تعذر الحفظ");
       }
@@ -155,7 +164,7 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("هل تريد حذف هذه العملية المالية؟")) return;
+    if (!confirm("هل تريد حذف هذه العملية؟")) return;
     try {
       const res = await fetch(
         `/api/admin/finance?id=${encodeURIComponent(id)}`,
@@ -188,29 +197,65 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
           clientName: lead.name,
           reference: lead.reference,
           date: new Date().toISOString().slice(0, 10),
-          notes: "مسجل تلقائياً من طلب تم بيعه",
+          notes: "ترحيل تلقائي من الطلبات المكتملة",
         }),
       });
       if (res.ok) {
         await fetchFinance();
-        onNotify?.(`تم تسجيل مبلغ ${amt} ريال كـ وارد للعميل ${lead.name}`);
+        onNotify?.(`تم ترحيل ${amt} ريال للعميل ${lead.name}`);
       }
     } finally {
       setSaving(false);
     }
   };
 
+  const profitMargin = useMemo(() => {
+    if (summary.totalIncome <= 0) return 0;
+    return Math.round((summary.netProfit / summary.totalIncome) * 100);
+  }, [summary]);
+
+  const categoryBreakdown = useMemo(() => {
+    const incMap = new Map<string, number>();
+    const expMap = new Map<string, number>();
+    for (const tx of transactions) {
+      const map = tx.type === "income" ? incMap : expMap;
+      map.set(tx.category, (map.get(tx.category) || 0) + tx.amount);
+    }
+    return {
+      income: Array.from(incMap.entries()).sort((a, b) => b[1] - a[1]),
+      expense: Array.from(expMap.entries()).sort((a, b) => b[1] - a[1]),
+    };
+  }, [transactions]);
+
+  const visibleTransactions = useMemo(() => {
+    if (!search.trim()) return transactions;
+    const q = search.trim().toLowerCase();
+    return transactions.filter(
+      (t) =>
+        t.title.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q) ||
+        (t.clientName || "").toLowerCase().includes(q) ||
+        (t.reference || "").toLowerCase().includes(q)
+    );
+  }, [transactions, search]);
+
+  const wonLeadsNotRecorded = leads.filter(
+    (l) =>
+      l.status === "won" &&
+      !transactions.some((t) => t.reference && t.reference === l.reference)
+  );
+
   const exportCsv = () => {
     const headers = [
       "النوع",
-      "الوصف",
+      "البيان",
       "التصنيف",
       "المبلغ (ر.س)",
       "العميل",
       "المرجع",
       "التاريخ",
     ];
-    const rows = transactions.map((t) => [
+    const rows = visibleTransactions.map((t) => [
       t.type === "income" ? "وارد" : "صادر",
       t.title,
       t.category,
@@ -228,21 +273,56 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `rowad-finance-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `rowad-accounting-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  const wonLeadsNotRecorded = leads.filter(
-    (l) =>
-      l.status === "won" &&
-      !transactions.some((t) => t.reference && t.reference === l.reference)
-  );
-
   return (
     <div className="space-y-6">
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* Top Action Header */}
+      <div className="bg-white rounded-2xl border border-[#ECE8F2] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+        <div>
+          <h2 className="text-base sm:text-lg font-black text-[#15101E]">
+            النظام المحاسبي المصغر — رواد الرقمية
+          </h2>
+          <p className="text-xs text-[#6B7280] mt-0.5">
+            متابعة فورية للوارد والصادر وصافي الأرباح وتوزيع المصروفات.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => openModal("income")}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs"
+          >
+            <Plus className="w-4 h-4" />
+            <span>تسجيل وارد (دخل)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openModal("expense")}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs"
+          >
+            <Minus className="w-4 h-4" />
+            <span>تسجيل صادر (مصروف)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={exportCsv}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#ECE8F2] hover:bg-slate-50 text-xs font-bold text-[#15101E]"
+          >
+            <Download className="w-4 h-4 text-[#56138A]" />
+            <span>تصدير Excel</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 4 KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-2xl border border-emerald-200 p-5 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-emerald-700">إجمالي الوارد (الدخل)</span>
@@ -275,13 +355,75 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
             <span className="text-xs font-bold text-[#F5D47A]">ر.س</span>
           </p>
         </div>
+
+        <div className="bg-white rounded-2xl border border-[#E9D6A0] p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-xs font-bold text-[#966F13]">هامش الربح</span>
+            <Percent className="w-5 h-5 text-[#C99726]" />
+          </div>
+          <p className="text-2xl font-black text-[#15101E]">
+            {profitMargin}%
+            <span className="text-xs font-bold text-[#6B7280] mr-2">
+              ({summary.count} عملية)
+            </span>
+          </p>
+        </div>
       </div>
+
+      {/* Category Breakdown */}
+      {(categoryBreakdown.income.length > 0 || categoryBreakdown.expense.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="bg-white rounded-2xl border border-[#ECE8F2] p-5 space-y-3">
+            <h3 className="text-xs font-black text-emerald-800">توزيع مصادر الدخل</h3>
+            {categoryBreakdown.income.length === 0 ? (
+              <p className="text-xs text-gray-400">لا توجد إيرادات بعد</p>
+            ) : (
+              categoryBreakdown.income.map(([cat, amt]) => {
+                const pct = summary.totalIncome > 0 ? Math.round((amt / summary.totalIncome) * 100) : 0;
+                return (
+                  <div key={cat} className="space-y-1">
+                    <div className="flex justify-between text-xs font-bold">
+                      <span>{cat}</span>
+                      <span className="text-emerald-700">{amt.toLocaleString("en-US")} ر.س ({pct}%)</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-emerald-50 overflow-hidden">
+                      <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="bg-white rounded-2xl border border-[#ECE8F2] p-5 space-y-3">
+            <h3 className="text-xs font-black text-red-700">توزيع المصروفات</h3>
+            {categoryBreakdown.expense.length === 0 ? (
+              <p className="text-xs text-gray-400">لا توجد مصروفات بعد</p>
+            ) : (
+              categoryBreakdown.expense.map(([cat, amt]) => {
+                const pct = summary.totalExpense > 0 ? Math.round((amt / summary.totalExpense) * 100) : 0;
+                return (
+                  <div key={cat} className="space-y-1">
+                    <div className="flex justify-between text-xs font-bold">
+                      <span>{cat}</span>
+                      <span className="text-red-600">{amt.toLocaleString("en-US")} ر.س ({pct}%)</span>
+                    </div>
+                    <div className="h-2 rounded-full bg-red-50 overflow-hidden">
+                      <div className="h-full bg-red-500 rounded-full" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Quick Sync Won Leads */}
       {wonLeadsNotRecorded.length > 0 && (
         <div className="bg-[#FCF8EE] border border-[#E9D6A0] rounded-2xl p-4 space-y-2">
           <p className="text-xs font-black text-[#684605]">
-            طلبات مكتملة («تم البيع») لم تُرحّل للمحاسبة بعد ({wonLeadsNotRecorded.length}):
+            طلبات مكتملة («تم البيع») جاهزة للترحيل الفوري ({wonLeadsNotRecorded.length}):
           </p>
           <div className="flex flex-wrap gap-2">
             {wonLeadsNotRecorded.slice(0, 6).map((l) => (
@@ -309,114 +451,14 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
         </div>
       )}
 
-      {/* Add Transaction Form */}
-      <form
-        onSubmit={handleAdd}
-        className="bg-white rounded-2xl border border-[#ECE8F2] p-5 space-y-4 shadow-xs"
-      >
-        <h3 className="text-sm font-black text-[#15101E]">تسجيل عملية مالية جديدة (وارد / صادر)</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-          <select
-            value={form.type}
-            onChange={(e) => {
-              const t = e.target.value as "income" | "expense";
-              setForm({
-                ...form,
-                type: t,
-                category:
-                  t === "income" ? INCOME_CATEGORIES[0] : EXPENSE_CATEGORIES[0],
-              });
-            }}
-            className="px-3 py-2.5 rounded-xl border border-[#D5CBE3] text-xs font-bold bg-white"
-          >
-            <option value="income">وارد (دخل +)</option>
-            <option value="expense">صادر (مصروف -)</option>
-          </select>
-
-          <input
-            type="text"
-            required
-            placeholder="البيان / الوصف *"
-            value={form.title}
-            onChange={(e) => setForm({ ...form, title: e.target.value })}
-            className="lg:col-span-2 px-3 py-2.5 rounded-xl border border-[#D5CBE3] text-xs"
-          />
-
-          <select
-            value={form.category}
-            onChange={(e) => setForm({ ...form, category: e.target.value })}
-            className="px-3 py-2.5 rounded-xl border border-[#D5CBE3] text-xs bg-white"
-          >
-            {(form.type === "income"
-              ? INCOME_CATEGORIES
-              : EXPENSE_CATEGORIES
-            ).map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-
-          <input
-            type="number"
-            required
-            min="1"
-            step="any"
-            placeholder="المبلغ (ريال) *"
-            value={form.amount}
-            onChange={(e) => setForm({ ...form, amount: e.target.value })}
-            className="px-3 py-2.5 rounded-xl border border-[#D5CBE3] text-xs"
-          />
-
-          <input
-            type="date"
-            value={form.date}
-            onChange={(e) => setForm({ ...form, date: e.target.value })}
-            className="px-3 py-2.5 rounded-xl border border-[#D5CBE3] text-xs"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          <input
-            type="text"
-            placeholder="اسم العميل / الجهة (اختياري)"
-            value={form.clientName}
-            onChange={(e) => setForm({ ...form, clientName: e.target.value })}
-            className="px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
-          />
-          <input
-            type="text"
-            placeholder="رقم مرجع / فاتورة (اختياري)"
-            value={form.reference}
-            onChange={(e) => setForm({ ...form, reference: e.target.value })}
-            className="px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
-          />
-          <input
-            type="text"
-            placeholder="ملاحظات إضافية"
-            value={form.notes}
-            onChange={(e) => setForm({ ...form, notes: e.target.value })}
-            className="px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
-          />
-          <button
-            type="submit"
-            disabled={saving}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#56138A] hover:bg-[#430B6E] text-white text-xs font-bold disabled:opacity-50"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{saving ? "جارٍ التسجيل..." : "إضافة للسجل المالي"}</span>
-          </button>
-        </div>
-      </form>
-
-      {/* Transactions Table */}
+      {/* Transactions Ledger Table */}
       <div className="bg-white rounded-2xl border border-[#ECE8F2] overflow-hidden shadow-xs">
         <div className="p-4 border-b border-[#ECE8F2] flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             {[
               { id: "all", label: "الكل" },
-              { id: "income", label: "الوارد فقط" },
-              { id: "expense", label: "الصادر فقط" },
+              { id: "income", label: "الوارد" },
+              { id: "expense", label: "الصادر" },
             ].map((f) => (
               <button
                 key={f.id}
@@ -434,14 +476,16 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={exportCsv}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold border border-emerald-200"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>تصدير Excel/CSV</span>
-            </button>
+            <div className="relative">
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="بحث في السجل..."
+                className="pl-8 pr-3 py-1.5 rounded-xl border border-[#D5CBE3] text-xs w-44 sm:w-56"
+              />
+              <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            </div>
             <button
               type="button"
               onClick={fetchFinance}
@@ -462,24 +506,24 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
                 <th className="p-3.5 font-bold">المبلغ</th>
                 <th className="p-3.5 font-bold">العميل / المرجع</th>
                 <th className="p-3.5 font-bold">التاريخ</th>
-                <th className="p-3.5 font-bold text-center">إجراء</th>
+                <th className="p-3.5 font-bold text-center">حذف</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#ECE8F2]">
               {loading ? (
                 <tr>
                   <td colSpan={7} className="p-8 text-center text-gray-400">
-                    جارٍ تحميل السجل المالي...
+                    جارٍ التحميل...
                   </td>
                 </tr>
-              ) : transactions.length === 0 ? (
+              ) : visibleTransactions.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="p-8 text-center text-gray-400">
-                    لا توجد عمليات مالية مسجلة بعد.
+                    لا توجد عمليات مالية مطابقة.
                   </td>
                 </tr>
               ) : (
-                transactions.map((tx) => (
+                visibleTransactions.map((tx) => (
                   <tr key={tx._id} className="hover:bg-[#FAF9FC]/70">
                     <td className="p-3.5">
                       <span
@@ -535,6 +579,134 @@ export function FinanceManager({ leads = [], onNotify }: FinanceManagerProps) {
           </table>
         </div>
       </div>
+
+      {/* Quick Add Income / Expense Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <form
+            onSubmit={handleAdd}
+            className="bg-white rounded-3xl border border-[#ECE8F2] w-full max-w-lg p-6 space-y-4 shadow-2xl"
+            dir="rtl"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-[#ECE8F2]">
+              <h3 className="text-base font-black text-[#15101E]">
+                {form.type === "income"
+                  ? "تسجيل وارد جديد (+)"
+                  : "تسجيل صادر / مصروف جديد (-)"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="p-1.5 rounded-xl hover:bg-gray-100 text-gray-500"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold mb-1">البيان / الوصف *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder={
+                    form.type === "income"
+                      ? "مثال: دفعة باقة الأعمال - شركة X"
+                      : "مثال: إعلانات تيك توك أو حجز دومين"
+                  }
+                  value={form.title}
+                  onChange={(e) => setForm({ ...form, title: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold mb-1">المبلغ (ريال) *</label>
+                  <input
+                    type="number"
+                    required
+                    min="1"
+                    step="any"
+                    value={form.amount}
+                    onChange={(e) => setForm({ ...form, amount: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold mb-1">التصنيف</label>
+                  <select
+                    value={form.category}
+                    onChange={(e) => setForm({ ...form, category: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-xs bg-white"
+                  >
+                    {(form.type === "income"
+                      ? INCOME_CATEGORIES
+                      : EXPENSE_CATEGORIES
+                    ).map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold mb-1">العميل / الجهة</label>
+                  <input
+                    type="text"
+                    value={form.clientName}
+                    onChange={(e) => setForm({ ...form, clientName: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold mb-1">التاريخ</label>
+                  <input
+                    type="date"
+                    value={form.date}
+                    onChange={(e) => setForm({ ...form, date: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold mb-1">ملاحظات (اختياري)</label>
+                <input
+                  type="text"
+                  value={form.notes}
+                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBE3] text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-[#ECE8F2] flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="px-4 py-2 rounded-xl border border-[#ECE8F2] text-xs font-bold text-gray-600"
+              >
+                إلغاء
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className={`px-5 py-2 rounded-xl text-white text-xs font-bold ${
+                  form.type === "income"
+                    ? "bg-emerald-600 hover:bg-emerald-700"
+                    : "bg-red-600 hover:bg-red-700"
+                }`}
+              >
+                {saving ? "جارٍ الحفظ..." : "حفظ العملية"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
