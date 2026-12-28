@@ -12,7 +12,7 @@ const tajawal = Tajawal({
 
 export const metadata: Metadata = {
   title: {
-    default: `${siteConfig.legalName} | تصميم مواقع إلكترونية احترافية تبدأ من 1500 ريال`,
+    default: `${siteConfig.legalName} | تصميم مواقع ومتاجر إلكترونية احترافية`,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.tagline,
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   publisher: siteConfig.legalName,
   metadataBase: new URL(siteConfig.url),
   openGraph: {
-    title: `${siteConfig.legalName} | تصميم مواقع إلكترونية تبدأ من 1500 ريال`,
+    title: `${siteConfig.legalName} | تصميم مواقع ومتاجر إلكترونية احترافية`,
     description: siteConfig.tagline,
     url: siteConfig.url,
     siteName: siteConfig.name,
@@ -50,7 +50,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: `${siteConfig.name} | تصميم مواقع احترافية تبدأ من 1500 ريال`,
+    title: `${siteConfig.name} | تصميم مواقع ومتاجر إلكترونية احترافية`,
     description: siteConfig.tagline,
   },
   icons: {
