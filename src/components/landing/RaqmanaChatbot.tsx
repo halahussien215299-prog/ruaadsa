@@ -287,6 +287,17 @@ export function RaqmanaChatbot() {
     if (!textToSend) setInput("");
     setIsTyping(true);
 
+    if (!sessionIdRef.current) {
+      sessionIdRef.current = `rq_${Date.now().toString(36)}_${Math.random()
+        .toString(36)
+        .slice(2, 7)}`;
+      try {
+        sessionStorage.setItem("raqmana_session_id", sessionIdRef.current);
+      } catch {
+        // ignore
+      }
+    }
+
     try {
       const apiMessages = nextHistory
         .filter((m) => m.id !== "welcome")
@@ -305,6 +316,9 @@ export function RaqmanaChatbot() {
       });
 
       const data = await res.json();
+      if (data.sessionId) {
+        sessionIdRef.current = data.sessionId;
+      }
       if (res.ok && data.success && data.reply) {
         const botMsg: ChatMessage = {
           id: `b_${Date.now()}`,

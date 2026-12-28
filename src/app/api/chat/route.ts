@@ -264,44 +264,47 @@ ${storeSummary}
 
     const actions = inferActions(lastUserMessage, replyText);
 
-    // Log conversation to MongoDB (non-blocking best-effort)
-    if (parsed.sessionId) {
-      try {
-        const db = await connectToDatabase();
-        if (db) {
-          const now = new Date();
-          const allToSave = [
-            ...recentMessages.map((m) => ({
-              role: m.role,
-              content: m.content,
-              timestamp: now,
-            })),
-            {
-              role: "assistant" as const,
-              content: replyText,
-              timestamp: now,
+    // Always ensure a valid sessionId and log conversation to MongoDB
+    const effectiveSessionId =
+      parsed.sessionId?.trim() ||
+      `rq_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+
+    try {
+      const db = await connectToDatabase();
+      if (db) {
+        const now = new Date();
+        const allToSave = [
+          ...recentMessages.map((m) => ({
+            role: m.role,
+            content: m.content,
+            timestamp: now,
+          })),
+          {
+            role: "assistant" as const,
+            content: replyText,
+            timestamp: now,
+          },
+        ];
+        await ChatSessionModel.findOneAndUpdate(
+          { sessionId: effectiveSessionId },
+          {
+            $set: {
+              messages: allToSave,
+              messageCount: allToSave.length,
+              lastMessageAt: now,
+              provider: groqKey ? "groq" : geminiKey ? "gemini" : "openai",
             },
-          ];
-          await ChatSessionModel.findOneAndUpdate(
-            { sessionId: parsed.sessionId },
-            {
-              $set: {
-                messages: allToSave,
-                messageCount: allToSave.length,
-                lastMessageAt: now,
-                provider: groqKey ? "groq" : geminiKey ? "gemini" : "openai",
-              },
-            },
-            { upsert: true }
-          );
-        }
-      } catch (logErr) {
-        console.warn("Chat session log warning:", logErr);
+          },
+          { upsert: true, new: true }
+        );
       }
+    } catch (logErr) {
+      console.warn("Chat session log warning:", logErr);
     }
 
     return NextResponse.json({
       success: true,
+      sessionId: effectiveSessionId,
       reply: replyText,
       actions,
     });

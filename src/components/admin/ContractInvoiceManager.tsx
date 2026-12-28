@@ -843,7 +843,7 @@ export function ContractInvoiceManager({
 
           <div className="p-4 rounded-2xl border border-[#ECE8F2] bg-[#FAF9FC] flex flex-col items-center justify-between min-h-[150px]">
             <p className="font-black text-[#320853]">
-              الطرف الثاني: {clientName || "العميل"}
+              الطرف الثاني: {clientName || clientBusiness || "اسم العميل"}
             </p>
             <p className="text-gray-400 my-8">التوقيع والختم</p>
             <p className="text-[10px] text-[#6B7280]">التاريخ: {issueDate}</p>
