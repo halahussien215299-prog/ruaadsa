@@ -53,7 +53,7 @@ const emptyForm: PackageFormState = {
   pagesCount: "حتى 5 صفحات",
   deliveryDays: "3 - 5 أيام عمل",
   revisionRounds: "جولتان من التعديلات",
-  supportDuration: "دعم فني لمدة 30 يوماً",
+  supportDuration: "دعم فني لمدة عام كامل",
   isActive: true,
   sortOrder: "1",
 };

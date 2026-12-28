@@ -114,7 +114,11 @@ export async function fetchPackagesFromDbOrFallback(options: {
       pagesCount: doc.pagesCount || def?.pagesCount || "",
       deliveryDays: doc.deliveryDays || def?.deliveryDays || "",
       revisionRounds: doc.revisionRounds || def?.revisionRounds || "",
-      supportDuration: doc.supportDuration || def?.supportDuration || "",
+      supportDuration:
+        doc.supportDuration &&
+        !/14 يوماً|30 يوماً|60 يوماً/.test(doc.supportDuration)
+          ? doc.supportDuration
+          : def?.supportDuration || "دعم فني لمدة عام كامل",
       isActive: doc.isActive !== false,
       sortOrder: Number(doc.sortOrder ?? 0),
     };
