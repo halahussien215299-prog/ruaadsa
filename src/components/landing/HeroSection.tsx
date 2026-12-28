@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   ShieldCheck,
   FolderKanban,
+  Layers,
 } from "lucide-react";
 
 export function HeroSection() {
@@ -81,7 +82,7 @@ export function HeroSection() {
         </div>
 
         {/* Primary Call to Actions (Optimized for TikTok / Snap / IG Traffic) */}
-        <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 w-full sm:w-auto">
+        <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-3 w-full sm:w-auto">
           {/* Main Booking Button */}
           <a
             href="#lead-form"
@@ -101,6 +102,15 @@ export function HeroSection() {
           >
             <MessageCircle className="w-5 h-5 text-emerald-600" />
             <span>تواصل فوري عبر واتساب</span>
+          </a>
+
+          {/* Packages Button */}
+          <a
+            href="#pricing"
+            className="inline-flex items-center justify-center gap-2 px-6 py-4 rounded-xl font-bold text-base text-[#56138A] bg-[#F5EEFA] hover:bg-[#EBDCF7] border border-[#E4D1F5] shadow-xs transition-all transform active:scale-[0.98]"
+          >
+            <Layers className="w-5 h-5 text-[#56138A]" />
+            <span>عرض الباقات</span>
           </a>
 
           {/* Portfolio Showcase Button */}
