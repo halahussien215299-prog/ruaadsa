@@ -82,9 +82,10 @@ export async function POST(req: NextRequest) {
     const recentMessages = parsed.messages.slice(-12);
     const lastUserMessage = recentMessages[recentMessages.length - 1]?.content || "";
 
+    const groqKey = process.env.GROQ_API_KEY;
     const geminiKey = process.env.GEMINI_API_KEY;
     const openaiKey = process.env.OPENAI_API_KEY;
-    if (!geminiKey && !openaiKey) {
+    if (!groqKey && !geminiKey && !openaiKey) {
       return NextResponse.json(
         {
           success: false,
@@ -144,7 +145,37 @@ ${storeSummary}
 
     let replyText: string | null = null;
 
-    if (geminiKey) {
+    if (groqKey) {
+      const groqRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${groqKey}`,
+        },
+        body: JSON.stringify({
+          model: "llama-3.3-70b-versatile",
+          temperature: 0.65,
+          max_tokens: 450,
+          messages: [
+            { role: "system", content: systemPrompt },
+            ...recentMessages.map((m) => ({
+              role: m.role,
+              content: m.content,
+            })),
+          ],
+        }),
+      });
+
+      if (groqRes.ok) {
+        const gData = await groqRes.json();
+        replyText = gData?.choices?.[0]?.message?.content?.trim() || null;
+      } else {
+        const errBody = await groqRes.text().catch(() => "");
+        console.error("Groq API error:", groqRes.status, errBody);
+      }
+    }
+
+    if (!replyText && geminiKey) {
       const geminiRes = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(
           geminiKey
