@@ -84,6 +84,15 @@ export function RaqmanaChatbot() {
   }, [isOpen]);
 
   useEffect(() => {
+    const handleExternalOpen = () => {
+      setIsOpen(true);
+      setShowGreetingBubble(false);
+    };
+    window.addEventListener("rowad:openRaqmana", handleExternalOpen);
+    return () => window.removeEventListener("rowad:openRaqmana", handleExternalOpen);
+  }, []);
+
+  useEffect(() => {
     if (isOpen) {
       messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
     }

@@ -6,6 +6,7 @@ import { HeroSection } from "@/components/landing/HeroSection";
 import { VisualMockupSection } from "@/components/landing/VisualMockupSection";
 import { PortfolioSection } from "@/components/landing/PortfolioSection";
 import { FeaturesSection } from "@/components/landing/FeaturesSection";
+import { RaqmanaShowcaseSection } from "@/components/landing/RaqmanaShowcaseSection";
 import { PricingSection } from "@/components/landing/PricingSection";
 import { StorePricingSection } from "@/components/landing/StorePricingSection";
 import { LeadFormSection } from "@/components/landing/LeadFormSection";
@@ -36,6 +37,9 @@ export default function SingleLandingPage() {
 
       {/* 4. Core Features & Value Pillars */}
       <FeaturesSection />
+
+      {/* 4.1 Raqmana AI Chatbot Product Showcase */}
+      <RaqmanaShowcaseSection />
 
       {/* 5. The 3 Corporate Website Packages */}
       <PricingSection onSelectPackage={setSelectedPkg} />
