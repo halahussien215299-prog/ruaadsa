@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { siteConfig, getAllPackages } from "@/config/site";
+import { playLeadNotificationSound, unlockNotificationAudio } from "@/lib/notificationSound";
 import { PackageManager } from "@/components/admin/PackageManager";
 import { SiteContentManager } from "@/components/admin/SiteContentManager";
 import { ChatLogsManager } from "@/components/admin/ChatLogsManager";
@@ -36,7 +37,22 @@ import {
   Plus,
   X,
   Smartphone,
+  Bell,
+  BellRing,
+  BellOff,
+  Volume2,
 } from "lucide-react";
+
+function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(new ArrayBuffer(rawData.length));
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
 
 interface LeadItem {
   _id: string;
@@ -80,10 +96,43 @@ export default function AdminDashboardPage() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [installHint, setInstallHint] = useState("");
 
+  // Push notifications & badge state
+  const [pushSupported, setPushSupported] = useState(false);
+  const [pushSubscribed, setPushSubscribed] = useState(false);
+  const [pushPermission, setPushPermission] = useState<NotificationPermission>("default");
+  const [pushLoading, setPushLoading] = useState(false);
+  const [vapidPublicKey, setVapidPublicKey] = useState("");
+  const prevTotalLeadsRef = useRef<number | null>(null);
+
+  const clearAdminNotificationsAndBadge = useCallback(async () => {
+    if (typeof window === "undefined") return;
+    try {
+      const nav = navigator as Navigator & { clearAppBadge?: () => Promise<void> };
+      if (typeof nav.clearAppBadge === "function") {
+        await nav.clearAppBadge();
+      }
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration("/admin");
+        reg?.active?.postMessage({ type: "CLEAR_NOTIFICATIONS" });
+        const notifications = await reg?.getNotifications();
+        notifications?.forEach((n) => n.close());
+      }
+      await fetch("/api/admin/push/clear", { method: "POST" });
+    } catch {
+      // Ignore non-critical badge clear errors
+    }
+  }, []);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("/admin/sw.js", { scope: "/admin" }).catch(() => {});
+    }
+    const supported =
+      "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+    setPushSupported(supported);
+    if ("Notification" in window) {
+      setPushPermission(Notification.permission);
     }
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
@@ -193,7 +242,18 @@ export default function AdminDashboardPage() {
         setIsAuthenticated(true);
         setDbConnected(true);
         setLeads(data.leads || []);
-        if (data.metrics) setMetrics(data.metrics);
+        if (data.metrics) {
+          if (
+            prevTotalLeadsRef.current !== null &&
+            data.metrics.total > prevTotalLeadsRef.current
+          ) {
+            playLeadNotificationSound();
+            setActionMsg("وصل عميل جديد الآن! 🔔");
+            setTimeout(() => setActionMsg(""), 5000);
+          }
+          prevTotalLeadsRef.current = data.metrics.total;
+          setMetrics(data.metrics);
+        }
       } else {
         setDbConnected(false);
         setFetchError(data.message || "تعذر تحميل البيانات من قاعدة البيانات");
@@ -213,9 +273,159 @@ export default function AdminDashboardPage() {
       if (document.visibilityState === "visible") {
         fetchLeads();
       }
-    }, 25000);
+    }, 15000);
     return () => clearInterval(interval);
   }, [statusFilter]);
+
+  // Sync push subscription status, clear badge on open/focus, and listen for live SW push messages
+  useEffect(() => {
+    if (!isAuthenticated || typeof window === "undefined") return;
+
+    clearAdminNotificationsAndBadge();
+
+    const checkSubscription = async () => {
+      try {
+        let currentEndpoint = "";
+        if ("serviceWorker" in navigator && "PushManager" in window) {
+          const reg = await navigator.serviceWorker.ready;
+          const sub = await reg.pushManager.getSubscription();
+          currentEndpoint = sub?.endpoint || "";
+        }
+        const url = new URL("/api/admin/push/subscribe", window.location.origin);
+        if (currentEndpoint) url.searchParams.set("endpoint", currentEndpoint);
+        const res = await fetch(url.toString(), { cache: "no-store" });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          if (data.vapidPublicKey) setVapidPublicKey(data.vapidPublicKey);
+          setPushSubscribed(Boolean(data.subscribed && currentEndpoint));
+        }
+      } catch {
+        // Ignore
+      }
+    };
+
+    checkSubscription();
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === "visible") {
+        clearAdminNotificationsAndBadge();
+        fetchLeads();
+      }
+    };
+
+    const handleSwMessage = (event: MessageEvent) => {
+      if (event.data?.type === "NEW_LEAD_PUSH") {
+        playLeadNotificationSound();
+        setActionMsg("عميل جديد سجل بياناته الآن! 🔔");
+        setTimeout(() => setActionMsg(""), 5000);
+        fetchLeads();
+        if (document.visibilityState === "visible") {
+          clearAdminNotificationsAndBadge();
+        }
+      }
+    };
+
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.addEventListener("message", handleSwMessage);
+    }
+
+    return () => {
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.removeEventListener("message", handleSwMessage);
+      }
+    };
+  }, [isAuthenticated, clearAdminNotificationsAndBadge]);
+
+  const handleEnablePushNotifications = async () => {
+    if (!pushSupported) return;
+    setPushLoading(true);
+    await unlockNotificationAudio();
+
+    try {
+      const permission = await Notification.requestPermission();
+      setPushPermission(permission);
+
+      if (permission !== "granted") {
+        setFetchError("يرجى السماح بالإشعارات من إعدادات المتصفح لتصلك تنبيهات العملاء.");
+        return;
+      }
+
+      const reg = await navigator.serviceWorker.ready;
+      let publicKey = vapidPublicKey;
+      if (!publicKey) {
+        const keyRes = await fetch("/api/admin/push/subscribe", { cache: "no-store" });
+        const keyData = await keyRes.json();
+        publicKey = keyData.vapidPublicKey || "";
+        setVapidPublicKey(publicKey);
+      }
+
+      if (!publicKey) {
+        setFetchError("مفاتيح الإشعارات (VAPID) غير مضبوطة على الخادم.");
+        return;
+      }
+
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(publicKey),
+        });
+      }
+
+      const subJson = sub.toJSON();
+      const saveRes = await fetch("/api/admin/push/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          endpoint: sub.endpoint,
+          keys: {
+            p256dh: subJson.keys?.p256dh || "",
+            auth: subJson.keys?.auth || "",
+          },
+        }),
+      });
+
+      const saveData = await saveRes.json();
+      if (saveRes.ok && saveData.success) {
+        setPushSubscribed(true);
+        await playLeadNotificationSound();
+        setActionMsg("تم تفعيل إشعارات العملاء بالصوت وشارة التطبيق بنجاح! 🔔");
+        setTimeout(() => setActionMsg(""), 5000);
+      } else {
+        setFetchError(saveData.message || "تعذر تفعيل الإشعارات");
+      }
+    } catch (err) {
+      console.error("Enable push error:", err);
+      setFetchError("تعذر تفعيل الإشعارات على هذا الجهاز.");
+    } finally {
+      setPushLoading(false);
+    }
+  };
+
+  const handleTestPushNotification = async () => {
+    await unlockNotificationAudio();
+    await playLeadNotificationSound();
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      const res = await fetch("/api/admin/push/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint: sub?.endpoint }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setActionMsg(data.message || "تم إرسال إشعار تجريبي ✅");
+        setTimeout(() => setActionMsg(""), 4000);
+      }
+    } catch {
+      setFetchError("تعذر إرسال الإشعار التجريبي");
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -436,6 +646,39 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            {pushSupported && (
+              <>
+                {pushSubscribed ? (
+                  <button
+                    type="button"
+                    onClick={handleTestPushNotification}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors"
+                    title="الإشعارات مفعلة — اضغط لتجربة الصوت والإشعار"
+                  >
+                    <BellRing className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="hidden sm:inline">تجربة الإشعار</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleEnablePushNotifications}
+                    disabled={pushLoading}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-[#56138A] hover:bg-[#430D6D] transition-colors disabled:opacity-60"
+                    title="تفعيل إشعارات العملاء الجدد بالصوت والشارة"
+                  >
+                    {pushPermission === "denied" ? (
+                      <BellOff className="w-3.5 h-3.5" />
+                    ) : (
+                      <Bell className="w-3.5 h-3.5" />
+                    )}
+                    <span className="hidden sm:inline">
+                      {pushLoading ? "جاري التفعيل..." : "تفعيل الإشعارات"}
+                    </span>
+                  </button>
+                )}
+              </>
+            )}
+
             <button
               type="button"
               onClick={handleInstallAdminApp}
@@ -548,6 +791,24 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Flash Message */}
+        {pushSupported && !pushSubscribed && pushPermission !== "denied" && (
+          <div className="print:hidden mb-4 p-3.5 rounded-2xl bg-[#F5EEFA] border border-[#DFC7F2] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs font-bold text-[#320853]">
+              <Volume2 className="w-4 h-4 text-[#56138A] shrink-0" />
+              <span>
+                فعّل إشعارات الجوال ليصلك تنبيه صوتي فوري ويظهر عدد العملاء الجدد على أيقونة التطبيق عند تسجيل أي عميل.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleEnablePushNotifications}
+              disabled={pushLoading}
+              className="px-3.5 py-1.5 rounded-xl bg-[#56138A] hover:bg-[#430D6D] text-white text-xs font-bold transition-colors disabled:opacity-60"
+            >
+              {pushLoading ? "جاري التفعيل..." : "تفعيل الإشعارات الآن"}
+            </button>
+          </div>
+        )}
         {installHint && (
           <div className="print:hidden mb-4 p-3 rounded-xl bg-[#FAF2DC] border border-[#E9D6A0] text-[#684605] text-xs font-bold">
             {installHint}

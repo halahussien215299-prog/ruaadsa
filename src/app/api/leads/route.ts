@@ -5,6 +5,7 @@ import { Lead } from "@/models/Lead";
 import { PackageModel } from "@/models/Package";
 import { checkRateLimit } from "@/lib/security";
 import { getPackageById } from "@/config/site";
+import { sendNewLeadPushNotification } from "@/lib/webPush";
 
 const leadSchema = z.object({
   name: z.string().trim().min(2, "الاسم يجب ألا يقل عن حرفين").max(100, "الاسم طويل جداً"),
@@ -141,6 +142,16 @@ export async function POST(req: NextRequest) {
 
         if (createdLead && createdLead._id) {
           savedToMongo = true;
+          try {
+            await sendNewLeadPushNotification({
+              name: validatedData.name,
+              packageName: validatedData.packageName,
+              phone: validatedData.phone,
+              reference: leadRef,
+            });
+          } catch (pushErr) {
+            console.warn("Web Push notification warning:", pushErr);
+          }
         }
       }
     } catch (dbError) {
