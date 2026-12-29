@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { MetaCapiPageViewSync } from "@/components/analytics/MetaPixel";
 import { Tajawal } from "next/font/google";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
@@ -80,7 +81,7 @@ export default function RootLayout({
         {/* Meta Pixel Base Code */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init', '1123225963439754');fbq('track', 'PageView');`,
+            __html: `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init', '1123225963439754');var pvId='pv_'+(Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,10));window.__metaPvId=pvId;fbq('track', 'PageView', {}, { eventID: pvId });`,
           }}
         />
         <noscript>
@@ -108,6 +109,7 @@ var e=ttq._i[t]||[],n=0;n<ttq.methods.length;n++)ttq.setAndDefer(e,ttq.methods[n
         />
       </head>
       <body className="min-h-screen flex flex-col font-sans bg-[#FAF9FC] text-[#15101E] antialiased selection:bg-[#56138a] selection:text-white">
+        <MetaCapiPageViewSync />
         {children}
       </body>
     </html>

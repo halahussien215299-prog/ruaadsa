@@ -6,6 +6,7 @@ import { PackageModel } from "@/models/Package";
 import { checkRateLimit } from "@/lib/security";
 import { getPackageById } from "@/config/site";
 import { sendNewLeadPushNotification } from "@/lib/webPush";
+import { sendMetaCapiEvent } from "@/lib/metaCapi";
 
 const leadSchema = z.object({
   name: z.string().trim().min(2, "الاسم يجب ألا يقل عن حرفين").max(100, "الاسم طويل جداً"),
@@ -151,6 +152,28 @@ export async function POST(req: NextRequest) {
             });
           } catch (pushErr) {
             console.warn("Web Push notification warning:", pushErr);
+          }
+
+          // Fire server-side Meta Conversions API Lead event with matching event_id (leadRef)
+          try {
+            await sendMetaCapiEvent({
+              eventName: "Lead",
+              eventId: leadRef,
+              externalId: leadRef,
+              phone: validatedData.phone,
+              name: validatedData.name,
+              value: resolvedPrice,
+              currency: "SAR",
+              contentName: validatedData.packageName,
+              contentCategory: resolvedServiceType,
+              clientIp,
+              userAgent: req.headers.get("user-agent") || undefined,
+              fbp: req.cookies.get("_fbp")?.value,
+              fbc: req.cookies.get("_fbc")?.value,
+              eventSourceUrl: req.headers.get("referer") || undefined,
+            });
+          } catch (capiErr) {
+            console.warn("Meta CAPI Lead warning:", capiErr);
           }
         }
       }
