@@ -19,6 +19,7 @@ import {
   Upload,
   Stamp,
   X,
+  ClipboardList,
 } from "lucide-react";
 
 interface LeadOption {
@@ -41,7 +42,7 @@ interface ContractClause {
 interface SavedContractItem {
   _id: string;
   token: string;
-  docType: "contract" | "invoice";
+  docType: "contract" | "invoice" | "quote";
   docNumber: string;
   clientName: string;
   clientPhone: string;
@@ -123,13 +124,62 @@ function buildClausesForPackage(
   ];
 }
 
+function buildQuoteClausesForPackage(
+  pkg: PricingPackage | undefined,
+  packageName: string,
+  domainChoice: string,
+  deliveryDays: string,
+  totalAmount: number,
+  paidAmount: number,
+  remainingAmount: number,
+  quoteValidity: string
+): ContractClause[] {
+  const isStore = pkg?.serviceType === "store" || packageName.includes("متجر");
+  const isTier1 = pkg?.id === "launch" || pkg?.id === "store-catalog";
+  const hasRaqmana = !isTier1;
+  const hasHostingerOwned = isStore || !isTier1;
+
+  const techLines = [
+    `• الخدمة / الباقة المقترحة: ${packageName}.`,
+    `• عدد الصفحات / النطاق: ${pkg?.pagesCount || "حسب الباقة المتفق عليها"}.`,
+    `• تصميم عصري متجاوب 100% مع الجوال والتابلت والكمبيوتر، مع دعم تطبيق الويب السريع (PWA) للتثبيت على شاشة الجوال.`,
+    `• الدومين: ${domainChoice} (التجديد السنوي للدومين والاستضافة 500 ريال سنوياً بعد عامين من الاشتراك).`,
+    hasHostingerOwned
+      ? `• الاستضافة: حساب استضافة Hostinger خاص بالعميل وبإيميله الرسمي بالكامل، مع لوحة تحكم سهلة.`
+      : `• الاستضافة: استضافة سحابية سريعة وآمنة مشمولة لمدة عامين، مع لوحة تحكم سهلة.`,
+    hasRaqmana
+      ? `• ميزة إضافية: تركيب شات بوت «رقمنة» الاحترافي مجاناً لمدة شهر كامل (التجديد السنوي اختياري بـ 500 ريال فقط).`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return [
+    {
+      title: "1. نطاق العرض والمواصفات التقنية",
+      content: `يسر مؤسسة رواد الرقمية تقديم عرض السعر التالي لتصميم وتطوير ${
+        isStore ? "المتجر الإلكتروني" : "الموقع الإلكتروني"
+      } وفق المواصفات الآتية:\n${techLines}`,
+    },
+    {
+      title: "2. مدة التنفيذ والدعم الفني",
+      content: `• مدة التنفيذ والتسليم: (${deliveryDays}) من تاريخ اعتماد العرض واستلام البيانات والدفعة المقدمة (أو +3 أيام عمل للدومين السعودي .sa).\n• يشمل العرض دعم فني لمدة عام كامل و(${pkg?.revisionRounds || "جولتين إلى 3 جولات تعديل"}).`,
+    },
+    {
+      title: "3. العرض المالي وصلاحية التسعيرة",
+      content: `• إجمالي قيمة العرض: (${totalAmount.toLocaleString("en-US")}) ريال سعودي.\n• الدفعة المقدمة عند الاعتماد: (${paidAmount.toLocaleString("en-US")}) ريال سعودي.\n• المتبقي عند التسليم النهائي: (${remainingAmount.toLocaleString("en-US")}) ريال سعودي.\n• مدة صلاحية عرض السعر: (${quoteValidity}).`,
+    },
+  ];
+}
+
 export function ContractInvoiceManager({
   leads = [],
 }: ContractInvoiceManagerProps) {
   const allPackages = getAllPackages();
   const defaultPkg = allPackages.find((p) => p.id === "business") || allPackages[0];
 
-  const [docType, setDocType] = useState<"contract" | "invoice">("contract");
+  const [docType, setDocType] = useState<"contract" | "invoice" | "quote">("contract");
+  const [quoteValidity, setQuoteValidity] = useState("7 أيام من تاريخ الإصدار");
   const [selectedLeadId, setSelectedLeadId] = useState("");
   const [selectedPkgId, setSelectedPkgId] = useState(defaultPkg?.id || "business");
   const [docNumber, setDocNumber] = useState(
@@ -189,11 +239,46 @@ export function ContractInvoiceManager({
     days: string,
     tot: number,
     pPaid: number,
-    pRem: number
+    pRem: number,
+    targetType: "contract" | "invoice" | "quote" = docType,
+    validity: string = quoteValidity
   ) => {
+    if (targetType === "quote") {
+      setClauses(
+        buildQuoteClausesForPackage(
+          pkgObj,
+          pName,
+          dom,
+          days,
+          tot,
+          pPaid,
+          pRem,
+          validity
+        )
+      );
+      return;
+    }
     setClauses(
       buildClausesForPackage(pkgObj, pName, dom, days, tot, pPaid, pRem)
     );
+  };
+
+  const handleSwitchDocType = (nextType: "contract" | "invoice" | "quote") => {
+    setDocType(nextType);
+    if (nextType === "contract" || nextType === "quote") {
+      const pkg = allPackages.find((p) => p.id === selectedPkgId);
+      regenerateClauses(
+        pkg,
+        packageName,
+        domainChoice,
+        deliveryDays,
+        totalAmount,
+        paid,
+        remaining,
+        nextType,
+        quoteValidity
+      );
+    }
   };
 
   const handleSelectPackage = (pkgId: string) => {
@@ -293,6 +378,7 @@ export function ContractInvoiceManager({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           docType,
+          quoteValidity,
           docNumber,
           issueDate,
           clientName: clientName.trim(),
@@ -353,7 +439,12 @@ export function ContractInvoiceManager({
     setDownloadingPdf(true);
     setLinkError("");
     try {
-      const prefix = docType === "invoice" ? "invoice" : "contract";
+      const prefix =
+        docType === "invoice"
+          ? "invoice"
+          : docType === "quote"
+            ? "quote"
+            : "contract";
       await downloadElementAsA4Pdf(
         "printable-document",
         `rowad-${prefix}-${docNumber || "A4"}.pdf`
@@ -372,17 +463,17 @@ export function ContractInvoiceManager({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#ECE8F2]">
           <div>
             <h2 className="text-base sm:text-lg font-black text-[#15101E]">
-              إصدار العقود والفواتير الاحترافية
+              إصدار العقود والفواتير وعروض الأسعار
             </h2>
             <p className="text-xs text-[#6B7280] mt-0.5">
-              اختر الباقة أو العميل، عدّل البنود بحرية، ارفع ختم المؤسسة، وأنشئ رابط توقيع إلكتروني للعميل.
+              اختر نوع المستند (عقد، عرض سعر، أو فاتورة)، حدد الباقة أو العميل، عدّل البنود بحرية، وأنشئ رابط مشاركة وتوقيع إلكتروني.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setDocType("contract")}
+              onClick={() => handleSwitchDocType("contract")}
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold border ${
                 docType === "contract"
                   ? "bg-[#56138A] text-white border-[#56138A]"
@@ -395,7 +486,20 @@ export function ContractInvoiceManager({
 
             <button
               type="button"
-              onClick={() => setDocType("invoice")}
+              onClick={() => handleSwitchDocType("quote")}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold border ${
+                docType === "quote"
+                  ? "bg-[#56138A] text-white border-[#56138A]"
+                  : "bg-[#FAF9FC] text-[#4B5563] border-[#ECE8F2]"
+              }`}
+            >
+              <ClipboardList className="w-4 h-4" />
+              <span>عرض سعر</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSwitchDocType("invoice")}
               className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold border ${
                 docType === "invoice"
                   ? "bg-[#56138A] text-white border-[#56138A]"
@@ -414,7 +518,11 @@ export function ContractInvoiceManager({
             >
               <Link2 className="w-4 h-4" />
               <span>
-                {creatingLink ? "جارٍ الإنشاء..." : "إنشاء رابط توقيع للعميل"}
+                {creatingLink
+                  ? "جارٍ الإنشاء..."
+                  : docType === "quote"
+                    ? "إنشاء رابط عرض السعر"
+                    : "إنشاء رابط توقيع للعميل"}
               </span>
             </button>
 
@@ -469,7 +577,11 @@ export function ContractInvoiceManager({
               </button>
               <a
                 href={`https://wa.me/${clientPhone.replace(/[^0-9]/g, "")}?text=${encodeURIComponent(
-                  `السلام عليكم ${clientName}، تفضل رابط العقد الإلكتروني الخاص بكم مع مؤسسة رواد الرقمية للمراجعة والتوقيع:\n${generatedLink}`
+                  docType === "quote"
+                    ? `السلام عليكم ${clientName}، تفضل رابط عرض السعر المقدم لكم من مؤسسة رواد الرقمية للمراجعة والاعتماد:\n${generatedLink}`
+                    : docType === "invoice"
+                      ? `السلام عليكم ${clientName}، تفضل رابط الفاتورة الخاصة بكم مع مؤسسة رواد الرقمية:\n${generatedLink}`
+                      : `السلام عليكم ${clientName}، تفضل رابط العقد الإلكتروني الخاص بكم مع مؤسسة رواد الرقمية للمراجعة والتوقيع:\n${generatedLink}`
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -639,14 +751,28 @@ export function ContractInvoiceManager({
               className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
             />
           </div>
+          {docType === "quote" && (
+            <div>
+              <label className="block text-[11px] font-bold mb-1">مدة صلاحية عرض السعر</label>
+              <input
+                type="text"
+                placeholder="مثال: 7 أيام من تاريخ الإصدار"
+                value={quoteValidity}
+                onChange={(e) => setQuoteValidity(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
+              />
+            </div>
+          )}
         </div>
 
         {/* Dynamic Clauses Editor */}
-        {docType === "contract" && (
+        {(docType === "contract" || docType === "quote") && (
           <div className="pt-4 border-t border-[#ECE8F2] space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-black text-[#15101E]">
-                بنود العقد (يمكنك تعديل أي بند أو إضافة بند جديد)
+                {docType === "quote"
+                  ? "تفاصيل وبنود عرض السعر (يمكنك التعديل أو إضافة بند جديد)"
+                  : "بنود العقد (يمكنك تعديل أي بند أو إضافة بند جديد)"}
               </h3>
               <button
                 type="button"
@@ -759,12 +885,19 @@ export function ContractInvoiceManager({
             <span className="inline-block px-4 py-1.5 rounded-xl bg-[#56138A] text-white text-xs sm:text-sm font-black">
               {docType === "invoice"
                 ? "فاتورة خدمات رقمية"
-                : "عقد تصميم وتطوير إلكتروني"}
+                : docType === "quote"
+                  ? "عرض سعر خدمات رقمية"
+                  : "عقد تصميم وتطوير إلكتروني"}
             </span>
             <p className="text-xs text-[#4B5563] mt-2 font-bold">
               الرقم: <span className="font-mono">{docNumber}</span>
             </p>
             <p className="text-xs text-[#6B7280]">التاريخ: {issueDate}</p>
+            {docType === "quote" && quoteValidity && (
+              <p className="text-[11px] text-[#966F13] font-bold mt-0.5">
+                صالح لمدة: {quoteValidity}
+              </p>
+            )}
           </div>
           </div>
         </div>
@@ -772,14 +905,18 @@ export function ContractInvoiceManager({
         {/* Parties */}
         <div data-pdf-block className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-5 border-b border-[#ECE8F2] text-xs">
           <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-1">
-            <p className="font-black text-[#56138A] mb-1">الطرف الأول (المصمم):</p>
+            <p className="font-black text-[#56138A] mb-1">
+              {docType === "quote" ? "مقدّم العرض (الطرف الأول):" : "الطرف الأول (المصمم):"}
+            </p>
             <p><strong>الجهة:</strong> مؤسسة رواد الرقمية للدعاية والإعلان</p>
             <p><strong>الممثل:</strong> السيد الدكتور / فهد عيد الحربي</p>
             <p><strong>الرقم الموحد:</strong> 7043026843</p>
           </div>
 
           <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-1">
-            <p className="font-black text-[#56138A] mb-1">الطرف الثاني (العميل):</p>
+            <p className="font-black text-[#56138A] mb-1">
+              {docType === "quote" ? "موجّه إلى (العميل):" : "الطرف الثاني (العميل):"}
+            </p>
             <p><strong>الجهة / الاسم:</strong> {clientBusiness || clientName || "............................"}</p>
             <p><strong>المخول بالتوقيع:</strong> {clientName || "............................"}</p>
             <p><strong>الجوال:</strong> <span dir="ltr">{clientPhone || "05xxxxxxxx"}</span></p>
@@ -788,8 +925,8 @@ export function ContractInvoiceManager({
           </div>
         </div>
 
-        {/* Clauses (in Contract Mode) */}
-        {docType === "contract" && clauses.length > 0 && (
+        {/* Clauses (in Contract & Quote Modes) */}
+        {(docType === "contract" || docType === "quote") && clauses.length > 0 && (
           <div className="py-5 space-y-3 border-b border-[#ECE8F2]">
             {clauses.map((cl, idx) => (
               <div
@@ -870,7 +1007,9 @@ export function ContractInvoiceManager({
               SA7210000001400033305105
             </p>
             <p className="text-[11px] text-[#6B7280]">
-              هذا العقد ساري عند توقيع العميل أونلاين وبعد إتمام الدفع وإرسال الإيصال عبر الواتساب.
+              {docType === "quote"
+                ? "لتأكيد قبول عرض السعر والبدء بالتنفيذ، يرجى اعتماد العرض أونلاين وتحويل الدفعة المقدمة وإرسال الإيصال عبر الواتساب."
+                : "هذا العقد ساري عند توقيع العميل أونلاين وبعد إتمام الدفع وإرسال الإيصال عبر الواتساب."}
             </p>
           </div>
           <div className="flex-shrink-0 text-center">
@@ -901,9 +1040,11 @@ export function ContractInvoiceManager({
 
           <div className="p-4 rounded-2xl border border-[#ECE8F2] bg-[#FAF9FC] flex flex-col items-center justify-between min-h-[150px]">
             <p className="font-black text-[#320853]">
-              الطرف الثاني: السيد / {clientName || clientBusiness || "اسم العميل"}
+              {docType === "quote" ? "اعتماد وقبول العميل:" : "الطرف الثاني:"} السيد / {clientName || clientBusiness || "اسم العميل"}
             </p>
-            <p className="text-gray-400 my-8">التوقيع والختم</p>
+            <p className="text-gray-400 my-8">
+              {docType === "quote" ? "التوقيع بالقبول والاعتماد" : "التوقيع والختم"}
+            </p>
             <p className="text-[10px] text-[#6B7280]">التاريخ: {issueDate}</p>
           </div>
         </div>
@@ -913,7 +1054,7 @@ export function ContractInvoiceManager({
       {savedContracts.length > 0 && (
         <div className="print:hidden bg-white rounded-2xl border border-[#ECE8F2] overflow-hidden shadow-xs">
           <div className="px-5 py-3.5 border-b border-[#ECE8F2] bg-[#FAF9FC] text-xs font-black text-[#15101E]">
-            سجل العقود وروابط التوقيع المُصدرة ({savedContracts.length})
+            سجل العقود والفواتير وعروض الأسعار المُصدرة ({savedContracts.length})
           </div>
           <div className="divide-y divide-[#ECE8F2]">
             {savedContracts.map((c) => {
@@ -921,14 +1062,23 @@ export function ContractInvoiceManager({
                 typeof window !== "undefined"
                   ? `${window.location.origin}/sign/${c.token}`
                   : `/sign/${c.token}`;
+              const docLabel =
+                c.docType === "quote"
+                  ? "عرض سعر"
+                  : c.docType === "invoice"
+                    ? "فاتورة"
+                    : "عقد";
               return (
                 <div
                   key={c._id}
                   className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                 >
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-black text-[#15101E]">{c.clientName}</span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#F5EEFA] text-[#56138A] border border-[#E2D4F0]">
+                        {docLabel}
+                      </span>
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                           c.status === "signed"
@@ -936,7 +1086,13 @@ export function ContractInvoiceManager({
                             : "bg-amber-50 text-amber-800 border border-amber-200"
                         }`}
                       >
-                        {c.status === "signed" ? "تم التوقيع ✅" : "بانتظار التوقيع ⏳"}
+                        {c.status === "signed"
+                          ? c.docType === "quote"
+                            ? "تم الاعتماد ✅"
+                            : "تم التوقيع ✅"
+                          : c.docType === "quote"
+                            ? "بانتظار الاعتماد ⏳"
+                            : "بانتظار التوقيع ⏳"}
                       </span>
                     </div>
                     <p className="text-[11px] text-[#6B7280] mt-0.5">

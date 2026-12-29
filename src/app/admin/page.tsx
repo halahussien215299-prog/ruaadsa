@@ -543,7 +543,7 @@ export default function AdminDashboardPage() {
             }`}
           >
             <FileText className="w-4 h-4" />
-            <span>العقود والفواتير</span>
+            <span>العقود والفواتير وعروض الأسعار</span>
           </button>
         </div>
 

@@ -27,7 +27,8 @@ interface ContractClause {
 
 interface ContractData {
   token: string;
-  docType: "contract" | "invoice";
+  docType: "contract" | "invoice" | "quote";
+  quoteValidity?: string;
   docNumber: string;
   issueDate: string;
   clientName: string;
@@ -281,14 +282,18 @@ function ClientSignInner() {
               <>
                 <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                 <span className="text-xs sm:text-sm font-black text-emerald-800">
-                  تم توقيع هذا المستند واعتماده إلكترونياً
+                  {contract.docType === "quote"
+                    ? "تم اعتماد عرض السعر إلكترونياً بنجاح"
+                    : "تم توقيع هذا المستند واعتماده إلكترونياً"}
                 </span>
               </>
             ) : (
               <>
                 <ShieldCheck className="w-5 h-5 text-[#56138A]" />
                 <span className="text-xs sm:text-sm font-black text-[#320853]">
-                  بانتظار مراجعتك وتوقيعك الإلكتروني أسفل المستند
+                  {contract.docType === "quote"
+                    ? "بانتظار مراجعتك واعتماد عرض السعر أسفل المستند"
+                    : "بانتظار مراجعتك وتوقيعك الإلكتروني أسفل المستند"}
                 </span>
               </>
             )}
@@ -302,7 +307,11 @@ function ClientSignInner() {
                 setDownloadingPdf(true);
                 try {
                   const prefix =
-                    contract.docType === "invoice" ? "invoice" : "contract";
+                    contract.docType === "invoice"
+                      ? "invoice"
+                      : contract.docType === "quote"
+                        ? "quote"
+                        : "contract";
                   await downloadElementAsA4Pdf(
                     "printable-client-document",
                     `rowad-${prefix}-${contract.docNumber || "A4"}.pdf`
@@ -367,12 +376,19 @@ function ClientSignInner() {
               <span className="inline-block px-3.5 py-1.5 rounded-xl bg-[#56138A] text-white text-xs sm:text-sm font-black">
                 {contract.docType === "invoice"
                   ? "فاتورة خدمات رقمية"
-                  : "عقد تصميم وتطوير إلكتروني"}
+                  : contract.docType === "quote"
+                    ? "عرض سعر خدمات رقمية"
+                    : "عقد تصميم وتطوير إلكتروني"}
               </span>
               <p className="text-xs text-[#4B5563] mt-2 font-bold">
                 الرقم: <span className="font-mono">{contract.docNumber}</span>
               </p>
               <p className="text-xs text-[#6B7280]">التاريخ: {contract.issueDate}</p>
+              {contract.docType === "quote" && contract.quoteValidity && (
+                <p className="text-[11px] text-[#966F13] font-bold mt-0.5">
+                  صالح لمدة: {contract.quoteValidity}
+                </p>
+              )}
             </div>
             </div>
           </div>
@@ -380,14 +396,22 @@ function ClientSignInner() {
           {/* Parties Info */}
           <div data-pdf-block className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-5 border-b border-[#ECE8F2] text-xs">
             <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-1">
-              <p className="font-black text-[#56138A] mb-1">الطرف الأول (المصمم):</p>
+              <p className="font-black text-[#56138A] mb-1">
+                {contract.docType === "quote"
+                  ? "مقدّم العرض (الطرف الأول):"
+                  : "الطرف الأول (المصمم):"}
+              </p>
               <p><strong>الجهة:</strong> مؤسسة رواد الرقمية للدعاية والإعلان</p>
               <p><strong>الممثل النظامي:</strong> السيد الدكتور / فهد عيد الحربي</p>
               <p><strong>الرقم الموحد:</strong> 7043026843</p>
             </div>
 
             <div className="p-4 rounded-2xl bg-[#FAF9FC] border border-[#ECE8F2] space-y-1">
-              <p className="font-black text-[#56138A] mb-1">الطرف الثاني (العميل):</p>
+              <p className="font-black text-[#56138A] mb-1">
+                {contract.docType === "quote"
+                  ? "موجّه إلى (العميل):"
+                  : "الطرف الثاني (العميل):"}
+              </p>
               <p><strong>الاسم / الجهة:</strong> {contract.clientBusiness || contract.clientName}</p>
               <p><strong>المخول بالتوقيع:</strong> {contract.clientName}</p>
               {contract.clientPhone && (
@@ -498,7 +522,9 @@ function ClientSignInner() {
                 </button>
               </div>
               <p className="text-[11px] text-[#6B7280]">
-                هذا العقد ساري عند توقيع العميل أونلاين وبعد إتمام الدفع وإرسال الإيصال عبر الواتساب.
+                {contract.docType === "quote"
+                  ? "لتأكيد قبول عرض السعر والبدء بالتنفيذ، يرجى اعتماد العرض أونلاين وتحويل الدفعة المقدمة وإرسال الإيصال عبر الواتساب."
+                  : "هذا العقد ساري عند توقيع العميل أونلاين وبعد إتمام الدفع وإرسال الإيصال عبر الواتساب."}
               </p>
             </div>
             <div className="flex-shrink-0 text-center">
@@ -531,7 +557,7 @@ function ClientSignInner() {
             {/* Second Party */}
             <div className="p-4 rounded-2xl border border-[#ECE8F2] bg-[#FAF9FC] flex flex-col items-center justify-between min-h-[160px]">
               <p className="font-black text-[#320853]">
-                الطرف الثاني: السيد / {contract.signerName || contract.clientName}
+                {contract.docType === "quote" ? "اعتماد وقبول العميل:" : "الطرف الثاني:"} السيد / {contract.signerName || contract.clientName}
               </p>
               {isSigned ? (
                 <div className="flex items-center justify-center gap-3 my-2">

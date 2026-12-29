@@ -15,7 +15,8 @@ function checkAuth(req: NextRequest): boolean {
 }
 
 const createContractSchema = z.object({
-  docType: z.enum(["contract", "invoice"]).default("contract"),
+  docType: z.enum(["contract", "invoice", "quote"]).default("contract"),
+  quoteValidity: z.string().trim().max(100).optional().default("7 أيام من تاريخ الإصدار"),
   docNumber: z.string().trim().min(1).max(80),
   issueDate: z.string().trim().min(1).max(40),
   clientName: z.string().trim().min(2, "اسم العميل مطلوب").max(120),

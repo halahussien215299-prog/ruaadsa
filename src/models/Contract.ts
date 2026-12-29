@@ -7,7 +7,8 @@ export interface IContractClause {
 
 export interface IContract extends Document {
   token: string;
-  docType: "contract" | "invoice";
+  docType: "contract" | "invoice" | "quote";
+  quoteValidity?: string;
   docNumber: string;
   issueDate: string;
   clientName: string;
@@ -49,9 +50,10 @@ const ContractSchema: Schema = new Schema(
     },
     docType: {
       type: String,
-      enum: ["contract", "invoice"],
+      enum: ["contract", "invoice", "quote"],
       default: "contract",
     },
+    quoteValidity: { type: String, default: "7 أيام من تاريخ الإصدار" },
     docNumber: { type: String, required: true },
     issueDate: { type: String, required: true },
     clientName: { type: String, required: true, trim: true },
