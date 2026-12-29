@@ -27,6 +27,7 @@ const createContractSchema = z.object({
   clientCity: z.string().trim().max(80).optional().default(""),
   packageName: z.string().trim().min(1).max(150),
   baseAmount: z.number().min(0),
+  discountAmount: z.number().min(0).optional().default(0),
   vatRate: z.enum(["0", "15"]).default("0"),
   vatAmount: z.number().min(0),
   totalAmount: z.number().min(0),

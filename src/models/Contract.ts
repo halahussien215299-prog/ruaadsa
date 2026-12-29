@@ -19,6 +19,7 @@ export interface IContract extends Document {
   clientCity?: string;
   packageName: string;
   baseAmount: number;
+  discountAmount?: number;
   vatRate: "0" | "15";
   vatAmount: number;
   totalAmount: number;
@@ -64,6 +65,7 @@ const ContractSchema: Schema = new Schema(
     clientCity: { type: String, default: "", trim: true },
     packageName: { type: String, required: true },
     baseAmount: { type: Number, required: true, min: 0 },
+    discountAmount: { type: Number, default: 0, min: 0 },
     vatRate: { type: String, enum: ["0", "15"], default: "0" },
     vatAmount: { type: Number, default: 0 },
     totalAmount: { type: Number, required: true, min: 0 },

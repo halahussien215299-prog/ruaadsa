@@ -162,12 +162,8 @@ function buildQuoteClausesForPackage(
       } وفق المواصفات الآتية:\n${techLines}`,
     },
     {
-      title: "2. مدة التنفيذ والدعم الفني",
-      content: `• مدة التنفيذ والتسليم: (${deliveryDays}) من تاريخ اعتماد العرض واستلام البيانات والدفعة المقدمة (أو +3 أيام عمل للدومين السعودي .sa).\n• يشمل العرض دعم فني لمدة عام كامل و(${pkg?.revisionRounds || "جولتين إلى 3 جولات تعديل"}).`,
-    },
-    {
-      title: "3. العرض المالي وصلاحية التسعيرة",
-      content: `• إجمالي قيمة العرض: (${totalAmount.toLocaleString("en-US")}) ريال سعودي.\n• الدفعة المقدمة عند الاعتماد: (${paidAmount.toLocaleString("en-US")}) ريال سعودي.\n• المتبقي عند التسليم النهائي: (${remainingAmount.toLocaleString("en-US")}) ريال سعودي.\n• مدة صلاحية عرض السعر: (${quoteValidity}).`,
+      title: "2. مدة التنفيذ والدعم الفني وصلاحية العرض",
+      content: `• مدة التنفيذ والتسليم: (${deliveryDays}) من تاريخ اعتماد العرض واستلام البيانات والدفعة المقدمة (أو +3 أيام عمل للدومين السعودي .sa).\n• يشمل العرض دعم فني لمدة عام كامل و(${pkg?.revisionRounds || "جولتين إلى 3 جولات تعديل"}).\n• مدة صلاحية عرض السعر: (${quoteValidity}).`,
     },
   ];
 }
@@ -195,6 +191,8 @@ export function ContractInvoiceManager({
   const [clientIdNumber, setClientIdNumber] = useState("");
   const [packageName, setPackageName] = useState(defaultPkg?.name || "باقة الأعمال");
   const [amount, setAmount] = useState(String(defaultPkg?.price || 2100));
+  const [discount, setDiscount] = useState("0");
+  const [discountType, setDiscountType] = useState<"amount" | "percent">("amount");
   const [paidAmount, setPaidAmount] = useState(
     String(Math.round((defaultPkg?.price || 2100) / 2))
   );
@@ -227,10 +225,45 @@ export function ContractInvoiceManager({
   const [linkError, setLinkError] = useState("");
 
   const baseAmount = Number(amount) || 0;
-  const vatAmount = vatRate === "15" ? Math.round(baseAmount * 0.15) : 0;
-  const totalAmount = baseAmount + vatAmount;
+  const rawDiscount = Number(discount) || 0;
+  const discountAmount = Math.min(
+    baseAmount,
+    Math.max(
+      0,
+      discountType === "percent"
+        ? Math.round((baseAmount * rawDiscount) / 100)
+        : rawDiscount
+    )
+  );
+  const afterDiscount = Math.max(0, baseAmount - discountAmount);
+  const vatAmount = vatRate === "15" ? Math.round(afterDiscount * 0.15) : 0;
+  const totalAmount = afterDiscount + vatAmount;
   const paid = Number(paidAmount) || 0;
   const remaining = Math.max(0, totalAmount - paid);
+
+  // Sync financial numbers in clauses whenever price, discount, VAT, paidAmount, or validity changes
+  useEffect(() => {
+    setClauses((prev) =>
+      prev.map((cl) => {
+        if (docType === "contract" && cl.title.includes("البند الثاني")) {
+          return {
+            ...cl,
+            content: `• القيمة الإجمالية للخدمة (${packageName}): (${totalAmount.toLocaleString("en-US")}) ريال سعودي${discountAmount > 0 ? ` (بعد خصم ${discountAmount.toLocaleString("en-US")} ر.س)` : ""}.\n• الدفعة المقدمة عند التعاقد: (${paid.toLocaleString("en-US")}) ريال سعودي.\n• المبلغ المتبقي عند التسليم: (${remaining.toLocaleString("en-US")}) ريال سعودي.\n• يتم السداد عبر تحويل بنكي على الحساب البنكي لمؤسسة رواد الرقمية للدعاية والإعلان (البنك الأهلي السعودي): SA7210000001400033305105.`,
+          };
+        }
+        if (docType === "quote" && cl.title.includes("صلاحية العرض")) {
+          return {
+            ...cl,
+            content: cl.content.replace(
+              /• مدة صلاحية عرض السعر: \(.*?\)\./,
+              `• مدة صلاحية عرض السعر: (${quoteValidity}).`
+            ),
+          };
+        }
+        return cl;
+      })
+    );
+  }, [docType, packageName, totalAmount, discountAmount, paid, remaining, quoteValidity]);
 
   const regenerateClauses = (
     pkgObj: PricingPackage | undefined,
@@ -388,6 +421,7 @@ export function ContractInvoiceManager({
           clientIdNumber: clientIdNumber.trim(),
           packageName,
           baseAmount,
+          discountAmount,
           vatRate,
           vatAmount,
           totalAmount,
@@ -722,6 +756,27 @@ export function ContractInvoiceManager({
             />
           </div>
           <div>
+            <label className="block text-[11px] font-bold mb-1">الخصم (اختياري)</label>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="number"
+                min="0"
+                placeholder="0"
+                value={discount}
+                onChange={(e) => setDiscount(e.target.value)}
+                className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-[#D5CBE3] text-xs"
+              />
+              <select
+                value={discountType}
+                onChange={(e) => setDiscountType(e.target.value as "amount" | "percent")}
+                className="px-2 py-2 rounded-xl border border-[#D5CBE3] text-xs bg-white font-bold text-[#56138A]"
+              >
+                <option value="amount">ر.س</option>
+                <option value="percent">%</option>
+              </select>
+            </div>
+          </div>
+          <div>
             <label className="block text-[11px] font-bold mb-1">الدفعة المقدمة (ريال)</label>
             <input
               type="number"
@@ -943,6 +998,11 @@ export function ContractInvoiceManager({
 
         {/* Financial Table */}
         <div data-pdf-block className="py-5">
+          {docType === "quote" && (
+            <p className="text-xs font-black text-[#320853] mb-2">
+              جدول العرض المالي:
+            </p>
+          )}
           <table className="w-full text-right text-xs border border-[#ECE8F2] rounded-xl overflow-hidden">
             <thead className="bg-[#F5EEFA] text-[#320853]">
               <tr>
@@ -959,6 +1019,24 @@ export function ContractInvoiceManager({
                   {baseAmount.toLocaleString("en-US")} ر.س
                 </td>
               </tr>
+              {discountAmount > 0 && (
+                <tr className="bg-emerald-50/60">
+                  <td className="p-3 text-emerald-700 font-bold">
+                    الخصم الخاص{discountType === "percent" && rawDiscount > 0 ? ` (${rawDiscount}%)` : ""}
+                  </td>
+                  <td className="p-3 text-left text-emerald-700 font-black">
+                    - {discountAmount.toLocaleString("en-US")} ر.س
+                  </td>
+                </tr>
+              )}
+              {discountAmount > 0 && vatAmount > 0 && (
+                <tr>
+                  <td className="p-3 text-[#4B5563] font-bold">الصافي بعد الخصم</td>
+                  <td className="p-3 text-left font-bold">
+                    {afterDiscount.toLocaleString("en-US")} ر.س
+                  </td>
+                </tr>
+              )}
               {vatAmount > 0 && (
                 <tr>
                   <td className="p-3 text-[#4B5563]">ضريبة القيمة المضافة (15%)</td>
@@ -968,7 +1046,9 @@ export function ContractInvoiceManager({
                 </tr>
               )}
               <tr className="bg-[#FAF9FC]">
-                <td className="p-3 font-black text-[#320853]">الإجمالي المستحق</td>
+                <td className="p-3 font-black text-[#320853]">
+                  {docType === "quote" ? "إجمالي عرض السعر" : "الإجمالي المستحق"}
+                </td>
                 <td className="p-3 text-left font-black text-base text-[#56138A]">
                   {totalAmount.toLocaleString("en-US")} ر.س
                 </td>

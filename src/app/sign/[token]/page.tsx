@@ -39,6 +39,7 @@ interface ContractData {
   clientCity?: string;
   packageName: string;
   baseAmount: number;
+  discountAmount?: number;
   vatRate: "0" | "15";
   vatAmount: number;
   totalAmount: number;
@@ -444,6 +445,11 @@ function ClientSignInner() {
 
           {/* Financial Table */}
           <div data-pdf-block className="py-5">
+            {contract.docType === "quote" && (
+              <p className="text-xs font-black text-[#320853] mb-2">
+                جدول العرض المالي:
+              </p>
+            )}
             <table className="w-full text-right text-xs border border-[#ECE8F2] rounded-xl overflow-hidden">
               <thead className="bg-[#F5EEFA] text-[#320853]">
                 <tr>
@@ -460,6 +466,22 @@ function ClientSignInner() {
                     {contract.baseAmount.toLocaleString("en-US")} ر.س
                   </td>
                 </tr>
+                {(contract.discountAmount ?? 0) > 0 && (
+                  <tr className="bg-emerald-50/60">
+                    <td className="p-3 text-emerald-700 font-bold">الخصم الخاص</td>
+                    <td className="p-3 text-left text-emerald-700 font-black">
+                      - {(contract.discountAmount ?? 0).toLocaleString("en-US")} ر.س
+                    </td>
+                  </tr>
+                )}
+                {(contract.discountAmount ?? 0) > 0 && contract.vatAmount > 0 && (
+                  <tr>
+                    <td className="p-3 text-[#4B5563] font-bold">الصافي بعد الخصم</td>
+                    <td className="p-3 text-left font-bold">
+                      {Math.max(0, contract.baseAmount - (contract.discountAmount ?? 0)).toLocaleString("en-US")} ر.س
+                    </td>
+                  </tr>
+                )}
                 {contract.vatAmount > 0 && (
                   <tr>
                     <td className="p-3 text-[#4B5563]">ضريبة القيمة المضافة (15%)</td>
@@ -469,7 +491,9 @@ function ClientSignInner() {
                   </tr>
                 )}
                 <tr className="bg-[#FAF9FC]">
-                  <td className="p-3 font-black text-[#320853]">الإجمالي المستحق</td>
+                  <td className="p-3 font-black text-[#320853]">
+                    {contract.docType === "quote" ? "إجمالي عرض السعر" : "الإجمالي المستحق"}
+                  </td>
                   <td className="p-3 text-left font-black text-base text-[#56138A]">
                     {contract.totalAmount.toLocaleString("en-US")} ر.س
                   </td>
